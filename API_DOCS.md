@@ -13,35 +13,40 @@ The RAG Bot API provides endpoints for authentication and document question-answ
 Authenticate with email and password.
 
 **Request:**
+
 ```json
 {
-  "email": "admin@company.com",
-  "password": "admin123"
+	"email": "admin@company.com",
+	"password": "admin123"
 }
 ```
 
 **Response (Success):**
+
 ```json
 {
-  "success": true,
-  "message": "Login successful"
+	"success": true,
+	"message": "Login successful"
 }
 ```
 
 **Response (Error):**
+
 ```json
 {
-  "success": false,
-  "error": "Invalid email or password"
+	"success": false,
+	"error": "Invalid email or password"
 }
 ```
 
 **Status Codes:**
+
 - `200` - Login successful
 - `400` - Missing credentials
 - `401` - Invalid credentials
 
 **Cookies:**
+
 - `auth-token` - HTTP-only cookie containing auth token
 
 ---
@@ -51,10 +56,11 @@ Authenticate with email and password.
 Logout and invalidate session.
 
 **Response:**
+
 ```json
 {
-  "success": true,
-  "message": "Logout successful"
+	"success": true,
+	"message": "Logout successful"
 }
 ```
 
@@ -72,11 +78,12 @@ Ask a question and get an answer based on company documents.
 
 ```json
 {
-  "question": "What is the company remote work policy?"
+	"question": "What is the company remote work policy?"
 }
 ```
 
 **Headers:**
+
 ```
 Content-Type: application/json
 ```
@@ -85,18 +92,18 @@ Content-Type: application/json
 
 ```json
 {
-  "success": true,
-  "answer": "Based on our company documents, the remote work policy allows employees to work from home 2 days per week...",
-  "sources": [
-    {
-      "text": "Remote Work Policy: Employees are allowed to work from home up to 2 days per week.",
-      "score": 0.95
-    },
-    {
-      "text": "All meetings should be scheduled between 10 AM and 4 PM to accommodate remote workers.",
-      "score": 0.88
-    }
-  ]
+	"success": true,
+	"answer": "Based on our company documents, the remote work policy allows employees to work from home 2 days per week...",
+	"sources": [
+		{
+			"text": "Remote Work Policy: Employees are allowed to work from home up to 2 days per week.",
+			"score": 0.95
+		},
+		{
+			"text": "All meetings should be scheduled between 10 AM and 4 PM to accommodate remote workers.",
+			"score": 0.88
+		}
+	]
 }
 ```
 
@@ -104,8 +111,8 @@ Content-Type: application/json
 
 ```json
 {
-  "success": false,
-  "error": "OPENAI_API_KEY not configured"
+	"success": false,
+	"error": "OPENAI_API_KEY not configured"
 }
 ```
 
@@ -121,18 +128,18 @@ None
 
 #### Request Parameters
 
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `question` | string | Yes | The question to ask (max 2000 characters) |
+| Parameter  | Type   | Required | Description                               |
+| ---------- | ------ | -------- | ----------------------------------------- |
+| `question` | string | Yes      | The question to ask (max 2000 characters) |
 
 #### Response Fields
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `success` | boolean | Request success status |
-| `answer` | string | The generated answer |
-| `sources` | array | Top 3 source documents (optional) |
-| `error` | string | Error message (if failed) |
+| Field     | Type    | Description                       |
+| --------- | ------- | --------------------------------- |
+| `success` | boolean | Request success status            |
+| `answer`  | string  | The generated answer              |
+| `sources` | array   | Top 3 source documents (optional) |
+| `error`   | string  | Error message (if failed)         |
 
 #### Source Object
 
@@ -167,21 +174,21 @@ All errors return structured JSON responses:
 
 ```json
 {
-  "success": false,
-  "error": "Description of what went wrong"
+	"success": false,
+	"error": "Description of what went wrong"
 }
 ```
 
 ### Common Errors
 
-| Error | Status | Cause | Solution |
-|-------|--------|-------|----------|
-| `OPENAI_API_KEY not configured` | 500 | Missing API key | Set `OPENAI_API_KEY` in `.env.local` |
-| `QDRANT_URL not configured` | 500 | Missing Qdrant URL | Set `QDRANT_URL` in `.env.local` |
-| `Invalid JSON in request body` | 400 | Malformed JSON | Check JSON syntax |
-| `Question is required` | 400 | Empty question | Provide non-empty question |
-| `Failed to generate embedding` | 500 | OpenAI API error | Check API key validity |
-| `Collection not found` | 500 | Qdrant collection missing | Create collection first |
+| Error                           | Status | Cause                     | Solution                             |
+| ------------------------------- | ------ | ------------------------- | ------------------------------------ |
+| `OPENAI_API_KEY not configured` | 500    | Missing API key           | Set `OPENAI_API_KEY` in `.env.local` |
+| `QDRANT_URL not configured`     | 500    | Missing Qdrant URL        | Set `QDRANT_URL` in `.env.local`     |
+| `Invalid JSON in request body`  | 400    | Malformed JSON            | Check JSON syntax                    |
+| `Question is required`          | 400    | Empty question            | Provide non-empty question           |
+| `Failed to generate embedding`  | 500    | OpenAI API error          | Check API key validity               |
+| `Collection not found`          | 500    | Qdrant collection missing | Create collection first              |
 
 ---
 
@@ -224,12 +231,12 @@ Currently using HTTP-only cookies for session management.
 
 ### Typical Response Times
 
-| Operation | Time |
-|-----------|------|
+| Operation          | Time       |
+| ------------------ | ---------- |
 | Generate Embedding | ~100-200ms |
-| Qdrant Search | ~50-100ms |
-| GPT Response | ~1-3s |
-| **Total** | **~1-3s** |
+| Qdrant Search      | ~50-100ms  |
+| GPT Response       | ~1-3s      |
+| **Total**          | **~1-3s**  |
 
 ### Optimization Tips
 
@@ -246,26 +253,26 @@ Currently using HTTP-only cookies for session management.
 
 ```typescript
 async function askQuestion(question: string) {
-  const response = await fetch("/api/ask", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ question }),
-  });
+	const response = await fetch("/api/ask", {
+		method: "POST",
+		headers: {
+			"Content-Type": "application/json",
+		},
+		body: JSON.stringify({ question }),
+	});
 
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
-  }
+	if (!response.ok) {
+		throw new Error(`HTTP ${response.status}`);
+	}
 
-  const data = await response.json();
-  
-  if (!data.success) {
-    throw new Error(data.error);
-  }
+	const data = await response.json();
 
-  console.log("Answer:", data.answer);
-  console.log("Sources:", data.sources);
+	if (!data.success) {
+		throw new Error(data.error);
+	}
+
+	console.log("Answer:", data.answer);
+	console.log("Sources:", data.sources);
 }
 
 askQuestion("What is the company policy on vacation?");
@@ -326,6 +333,7 @@ No breaking changes planned for v1.x
 ## Support
 
 For API issues:
+
 1. Check this documentation
 2. Review error messages
 3. Check OpenAI and Qdrant status pages

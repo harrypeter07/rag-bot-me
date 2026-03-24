@@ -15,7 +15,7 @@ This is a complete **Retrieval Augmented Generation (RAG)** chatbot system built
 
 ## Prerequisites
 
-- Node.js 18+ 
+- Node.js 18+
 - OpenAI API Key
 - Qdrant instance (local or cloud)
 - Basic knowledge of Next.js and TypeScript
@@ -31,6 +31,7 @@ npm install
 ```
 
 Already installed packages:
+
 - `openai` - OpenAI API client
 - `@qdrant/js-client-rest` - Qdrant vector database client
 
@@ -101,6 +102,7 @@ curl -X PUT http://localhost:6333/collections/company_documents \
 ### Populate with Documents
 
 You'll need a script to:
+
 1. Read PDF files
 2. Split into chunks
 3. Generate embeddings using OpenAI
@@ -113,23 +115,25 @@ import { OpenAI } from "openai";
 import { QdrantClient } from "@qdrant/js-client-rest";
 
 const openai = new OpenAI();
-const qdrant = new QdrantClient({url: "http://localhost:6333"});
+const qdrant = new QdrantClient({ url: "http://localhost:6333" });
 
 async function uploadDocument(text: string) {
-  // 1. Create embedding
-  const embedding = await openai.embeddings.create({
-    model: "text-embedding-3-small",
-    input: text,
-  });
+	// 1. Create embedding
+	const embedding = await openai.embeddings.create({
+		model: "text-embedding-3-small",
+		input: text,
+	});
 
-  // 2. Upload to Qdrant
-  await qdrant.upsert("company_documents", {
-    points: [{
-      id: Date.now(),
-      vector: embedding.data[0].embedding,
-      payload: { text }
-    }]
-  });
+	// 2. Upload to Qdrant
+	await qdrant.upsert("company_documents", {
+		points: [
+			{
+				id: Date.now(),
+				vector: embedding.data[0].embedding,
+				payload: { text },
+			},
+		],
+	});
 }
 ```
 
@@ -179,31 +183,34 @@ app/
 Send a question and get an answer based on company documents.
 
 **Request:**
+
 ```json
 {
-  "question": "What is the company policy on remote work?"
+	"question": "What is the company policy on remote work?"
 }
 ```
 
 **Response:**
+
 ```json
 {
-  "success": true,
-  "answer": "Based on our documents...",
-  "sources": [
-    {
-      "text": "Relevant document chunk...",
-      "score": 0.95
-    }
-  ]
+	"success": true,
+	"answer": "Based on our documents...",
+	"sources": [
+		{
+			"text": "Relevant document chunk...",
+			"score": 0.95
+		}
+	]
 }
 ```
 
 **Error Response:**
+
 ```json
 {
-  "success": false,
-  "error": "OpenAI API key not configured"
+	"success": false,
+	"error": "OpenAI API key not configured"
 }
 ```
 
@@ -230,8 +237,9 @@ Send a question and get an answer based on company documents.
 ### Configuration Details
 
 **System Prompt:**
+
 ```
-You are a helpful company assistant. Answer questions ONLY based on 
+You are a helpful company assistant. Answer questions ONLY based on
 the provided context from company documents.
 
 Rules:
@@ -242,11 +250,13 @@ Rules:
 ```
 
 **Embedding Model:** `text-embedding-3-small`
+
 - Fast and efficient
 - 1536-dimensional vectors
 - Good performance for semantic search
 
 **Chat Model:** `gpt-3.5-turbo`
+
 - Fast inference
 - Cost-effective
 - Good quality responses
@@ -371,6 +381,7 @@ npm start
 ## Support
 
 For issues or questions:
+
 1. Check the troubleshooting section
 2. Review OpenAI and Qdrant documentation
 3. Check Next.js docs for framework-specific issues

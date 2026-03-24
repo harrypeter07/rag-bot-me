@@ -3,46 +3,46 @@
  */
 
 export interface ChatMessage {
-  id: string;
-  role: "user" | "assistant";
-  content: string;
-  timestamp: number;
-  sources?: SourceChunk[];
+	id: string;
+	role: "user" | "assistant";
+	content: string;
+	timestamp: number;
+	sources?: SourceChunk[];
 }
 
 export interface SourceChunk {
-  text: string;
-  score: number;
+	text: string;
+	score: number;
 }
 
 export interface AskRequest {
-  question: string;
+	question: string;
 }
 
 export interface AskResponseSuccess {
-  success: true;
-  answer: string;
-  sources?: SourceChunk[];
+	success: true;
+	answer: string;
+	sources?: SourceChunk[];
 }
 
 export interface AskResponseError {
-  success: false;
-  error: string;
+	success: false;
+	error: string;
 }
 
 export type AskResponse = AskResponseSuccess | AskResponseError;
 
 export interface EmbeddingRequest {
-  question: string;
+	question: string;
 }
 
 export interface QdrantSearchResult {
-  score: number;
-  payload?: {
-    text?: string;
-    file_name?: string;
-    [key: string]: unknown;
-  };
+	score: number;
+	payload?: {
+		text?: string;
+		file_name?: string;
+		[key: string]: unknown;
+	};
 }
 
 /**
@@ -50,27 +50,27 @@ export interface QdrantSearchResult {
  */
 
 export interface UploadRequest {
-  fileName: string;
-  fileContent: Buffer;
+	fileName: string;
+	fileContent: Buffer;
 }
 
 export interface UploadResponseSuccess {
-  success: true;
-  message: string;
-  chunksProcessed: number;
-  fileName: string;
+	success: true;
+	message: string;
+	chunksProcessed: number;
+	fileName: string;
 }
 
 export interface UploadResponseError {
-  success: false;
-  error: string;
+	success: false;
+	error: string;
 }
 
 export type UploadResponse = UploadResponseSuccess | UploadResponseError;
 
 export interface DocumentChunk {
-  id: string;
-  text: string;
-  fileName: string;
-  vector: number[];
+	id: string;
+	text: string;
+	fileName: string;
+	vector: number[];
 }

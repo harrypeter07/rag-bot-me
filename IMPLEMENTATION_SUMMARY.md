@@ -9,83 +9,92 @@ A complete, production-ready RAG (Retrieval Augmented Generation) chatbot system
 ## 📦 What Was Built
 
 ### 1. **Frontend - Chat UI Component**
-   - **File**: `app/components/ChatBox.tsx`
-   - Features:
-     - ChatGPT-like interface with message history
-     - User messages right-aligned (blue bubbles)
-     - Bot messages left-aligned (gray bubbles)
-     - Real-time typing indicator ("Thinking...")
-     - Auto-scroll to latest message
-     - Source document display inline
-     - Error handling with fallback messages
-     - Clear chat button
-     - Responsive design
+
+- **File**: `app/components/ChatBox.tsx`
+- Features:
+  - ChatGPT-like interface with message history
+  - User messages right-aligned (blue bubbles)
+  - Bot messages left-aligned (gray bubbles)
+  - Real-time typing indicator ("Thinking...")
+  - Auto-scroll to latest message
+  - Source document display inline
+  - Error handling with fallback messages
+  - Clear chat button
+  - Responsive design
 
 ### 2. **Backend - RAG API Endpoint**
-   - **File**: `app/api/ask/route.ts`
-   - Features:
-     - POST endpoint for questions
-     - 6-step RAG pipeline:
-       1. Question validation
-       2. OpenAI embedding generation (`text-embedding-3-small`)
-       3. Qdrant semantic search (top 5 results)
-       4. Context extraction from results
-       5. GPT-3.5-turbo response generation
-       6. Response with source references
-     - Comprehensive error handling
-     - Environment variable validation
-     - Production-ready logging
+
+- **File**: `app/api/ask/route.ts`
+- Features:
+  - POST endpoint for questions
+  - 6-step RAG pipeline:
+    1.  Question validation
+    2.  OpenAI embedding generation (`text-embedding-3-small`)
+    3.  Qdrant semantic search (top 5 results)
+    4.  Context extraction from results
+    5.  GPT-3.5-turbo response generation
+    6.  Response with source references
+  - Comprehensive error handling
+  - Environment variable validation
+  - Production-ready logging
 
 ### 3. **Type Definitions**
-   - **File**: `app/types/chat.ts`
-   - Includes:
-     - `ChatMessage` - Message with metadata
-     - `SourceChunk` - Document chunk with relevance score
-     - `AskRequest` / `AskResponse` - API contract
-     - `QdrantSearchResult` - Vector search result
+
+- **File**: `app/types/chat.ts`
+- Includes:
+  - `ChatMessage` - Message with metadata
+  - `SourceChunk` - Document chunk with relevance score
+  - `AskRequest` / `AskResponse` - API contract
+  - `QdrantSearchResult` - Vector search result
 
 ### 4. **Utility Functions**
-   - **File**: `app/lib/rag-utils.ts`
-   - Functions:
-     - `initializeOpenAIClient()` - OpenAI setup with validation
-     - `initializeQdrantClient()` - Qdrant setup with validation
-     - `validateEnvironment()` - ENV variable checks
-     - `validateQuestion()` - Input validation
-     - `formatErrorResponse()` - Error formatting
+
+- **File**: `app/lib/rag-utils.ts`
+- Functions:
+  - `initializeOpenAIClient()` - OpenAI setup with validation
+  - `initializeQdrantClient()` - Qdrant setup with validation
+  - `validateEnvironment()` - ENV variable checks
+  - `validateQuestion()` - Input validation
+  - `formatErrorResponse()` - Error formatting
 
 ### 5. **Document Uploader Script**
-   - **File**: `app/scripts/upload-documents.ts`
-   - Features:
-     - Batch document processing
-     - Text chunking with overlap
-     - OpenAI embedding generation
-     - Qdrant vector upload
-     - Progress reporting
-     - Error handling
+
+- **File**: `app/scripts/upload-documents.ts`
+- Features:
+  - Batch document processing
+  - Text chunking with overlap
+  - OpenAI embedding generation
+  - Qdrant vector upload
+  - Progress reporting
+  - Error handling
 
 ### 6. **Dashboard Integration**
-   - **File**: `app/dashboard/page.tsx`
-   - Updated with ChatBox component
-   - Maintains existing layout and logout functionality
-   - Responsive grid layout
+
+- **File**: `app/dashboard/page.tsx`
+- Updated with ChatBox component
+- Maintains existing layout and logout functionality
+- Responsive grid layout
 
 ### 7. **Sample Documents**
-   - **Files**: `documents/remote-work-policy.txt`, `documents/benefits-guide.txt`
-   - Realistic company documentation for testing
+
+- **Files**: `documents/remote-work-policy.txt`, `documents/benefits-guide.txt`
+- Realistic company documentation for testing
 
 ---
 
 ## 🔧 Configuration
 
 ### Dependencies Installed
+
 ```json
 {
-  "openai": "^6.32.0",
-  "@qdrant/js-client-rest": "^1.17.0"
+	"openai": "^6.32.0",
+	"@qdrant/js-client-rest": "^1.17.0"
 }
 ```
 
 ### Environment Variables
+
 ```env
 OPENAI_API_KEY=sk-...your-key...
 QDRANT_URL=http://localhost:6333
@@ -93,6 +102,7 @@ QDRANT_API_KEY=optional-for-cloud
 ```
 
 ### NPM Scripts Added
+
 ```json
 "upload-docs": "npx tsx app/scripts/upload-documents.ts"
 ```
@@ -142,6 +152,7 @@ QDRANT_API_KEY=optional-for-cloud
 ## 📝 Files Created/Modified
 
 ### New Files
+
 - ✅ `app/api/ask/route.ts` - Main RAG API
 - ✅ `app/components/ChatBox.tsx` - Chat UI
 - ✅ `app/types/chat.ts` - TypeScript types
@@ -154,6 +165,7 @@ QDRANT_API_KEY=optional-for-cloud
 - ✅ `API_DOCS.md` - API reference
 
 ### Modified Files
+
 - ✅ `app/dashboard/page.tsx` - Integrated ChatBox
 - ✅ `.env.local` - Added OpenAI & Qdrant config
 - ✅ `.env.local.example` - Updated example
@@ -164,6 +176,7 @@ QDRANT_API_KEY=optional-for-cloud
 ## 🚀 Quick Start
 
 ### 1. Install & Configure
+
 ```bash
 npm install
 cp .env.local.example .env.local
@@ -171,11 +184,13 @@ cp .env.local.example .env.local
 ```
 
 ### 2. Start Qdrant
+
 ```bash
 docker run -p 6333:6333 qdrant/qdrant:latest
 ```
 
 ### 3. Create Collection
+
 ```bash
 curl -X PUT http://localhost:6333/collections/company_documents \
   -H "Content-Type: application/json" \
@@ -183,16 +198,19 @@ curl -X PUT http://localhost:6333/collections/company_documents \
 ```
 
 ### 4. Upload Documents
+
 ```bash
 npm run upload-docs
 ```
 
 ### 5. Start Dev Server
+
 ```bash
 npm run dev
 ```
 
 ### 6. Login & Chat
+
 - URL: [http://localhost:3000](http://localhost:3000)
 - Email: `admin@company.com`
 - Password: `admin123`
@@ -202,6 +220,7 @@ npm run dev
 ## 🎨 UI Features
 
 ### Chat Interface
+
 - **Left-aligned bot messages** with gray bubbles
 - **Right-aligned user messages** with blue bubbles
 - **Source documents** displayed inline with relevance scores
@@ -213,6 +232,7 @@ npm run dev
 - **Responsive layout** for mobile and desktop
 
 ### Visual Polish
+
 - Rounded chat bubbles with no corner on chat side
 - Gradient backgrounds for visual hierarchy
 - Timestamp on each message
@@ -236,6 +256,7 @@ npm run dev
 ## 📊 API Specification
 
 ### Request
+
 ```json
 POST /api/ask
 {
@@ -244,24 +265,26 @@ POST /api/ask
 ```
 
 ### Success Response (200)
+
 ```json
 {
-  "success": true,
-  "answer": "Based on our documents...",
-  "sources": [
-    {
-      "text": "Remote Work Policy: ...",
-      "score": 0.95
-    }
-  ]
+	"success": true,
+	"answer": "Based on our documents...",
+	"sources": [
+		{
+			"text": "Remote Work Policy: ...",
+			"score": 0.95
+		}
+	]
 }
 ```
 
 ### Error Response (4xx/5xx)
+
 ```json
 {
-  "success": false,
-  "error": "Description of error"
+	"success": false,
+	"error": "Description of error"
 }
 ```
 
@@ -269,12 +292,12 @@ POST /api/ask
 
 ## ⚡ Performance Metrics
 
-| Operation | Time |
-|-----------|------|
-| Embedding Generation | ~100-200ms |
-| Vector Search | ~50-100ms |
-| LLM Response | ~1-3s |
-| **Total Response** | **~1.5-3.3s** |
+| Operation            | Time          |
+| -------------------- | ------------- |
+| Embedding Generation | ~100-200ms    |
+| Vector Search        | ~50-100ms     |
+| LLM Response         | ~1-3s         |
+| **Total Response**   | **~1.5-3.3s** |
 
 ---
 
@@ -325,16 +348,16 @@ POST /api/ask
 
 ## 🛠 Technology Stack
 
-| Component | Technology | Version |
-|-----------|-----------|---------|
-| Framework | Next.js | 16.2.1 |
-| Runtime | Node.js | 18+ |
-| Language | TypeScript | 5 |
-| Styling | Tailwind CSS | 4 |
-| Embeddings | OpenAI | text-embedding-3-small |
-| LLM | OpenAI | gpt-3.5-turbo |
-| Vector DB | Qdrant | Latest |
-| API Client | next/server | 16.2.1 |
+| Component  | Technology   | Version                |
+| ---------- | ------------ | ---------------------- |
+| Framework  | Next.js      | 16.2.1                 |
+| Runtime    | Node.js      | 18+                    |
+| Language   | TypeScript   | 5                      |
+| Styling    | Tailwind CSS | 4                      |
+| Embeddings | OpenAI       | text-embedding-3-small |
+| LLM        | OpenAI       | gpt-3.5-turbo          |
+| Vector DB  | Qdrant       | Latest                 |
+| API Client | next/server  | 16.2.1                 |
 
 ---
 
@@ -387,13 +410,14 @@ POST /api/ask
 ✅ **Beautiful UI** - Professional chat interface  
 ✅ **Easy Setup** - 5-minute quick start guide  
 ✅ **Sample Data** - Ready-to-use example documents  
-✅ **Extensible** - Clear paths for future enhancements  
+✅ **Extensible** - Clear paths for future enhancements
 
 ---
 
 ## 🎓 Learning Resources
 
 This implementation demonstrates:
+
 - Next.js API routes with TypeScript
 - React hooks and state management
 - Integration with external APIs (OpenAI, Qdrant)
@@ -408,6 +432,7 @@ This implementation demonstrates:
 ## 📞 Support & Troubleshooting
 
 All issues and solutions documented in:
+
 - **QUICKSTART.md** - Common problems and fixes
 - **RAG_SETUP.md** - Detailed troubleshooting section
 - **API_DOCS.md** - Error codes and solutions
@@ -417,12 +442,14 @@ All issues and solutions documented in:
 ## 🎯 Next Steps
 
 1. **Test the System**
+
    ```bash
    npm run dev
    # Ask questions about remote work, benefits, etc.
    ```
 
 2. **Add Your Own Documents**
+
    ```bash
    # Place documents in ./documents/
    npm run upload-docs
@@ -444,6 +471,7 @@ All issues and solutions documented in:
 ## 📄 License & Credits
 
 Built with:
+
 - Next.js by Vercel
 - React by Meta
 - OpenAI API

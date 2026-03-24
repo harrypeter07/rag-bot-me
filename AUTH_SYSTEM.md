@@ -50,7 +50,7 @@ Response:
 - Success: { success: true, message: "Login successful" }
   - Sets HTTP-only cookie: auth-token
   - Browser redirects to /dashboard
-  
+
 - Failure: { success: false, error: "Invalid email or password" }
   - Status 401
   - Cookie not set
@@ -59,6 +59,7 @@ Response:
 ### 2. Protected Routes
 
 Middleware (`middleware.ts`) automatically:
+
 - Protects `/dashboard` route
 - Redirects unauthenticated users to `/login`
 - Redirects authenticated users away from `/login` to `/dashboard`
@@ -78,6 +79,7 @@ Response: { success: true, message: "Logged out successfully" }
 ## Credentials
 
 **Demo Login Credentials:**
+
 - **Email**: `admin@company.com`
 - **Password**: `admin123`
 
@@ -86,6 +88,7 @@ These are hardcoded in `app/api/auth/login/route.ts`
 ## Key Features
 
 ### 1. HTTP-Only Cookies
+
 - Auth token stored in HTTP-only, secure cookies
 - Protected against XSS attacks
 - Automatically sent with requests
@@ -93,21 +96,24 @@ These are hardcoded in `app/api/auth/login/route.ts`
 
 ```typescript
 response.cookies.set("auth-token", AUTH_TOKEN_VALUE, {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "lax",
-  maxAge: 60 * 60 * 24 * 7, // 7 days
-  path: "/",
+	httpOnly: true,
+	secure: process.env.NODE_ENV === "production",
+	sameSite: "lax",
+	maxAge: 60 * 60 * 24 * 7, // 7 days
+	path: "/",
 });
 ```
 
 ### 2. Route Protection
+
 Middleware intercepts all requests and:
+
 - Blocks access to `/dashboard` without auth token
 - Prevents authenticated users from revisiting `/login`
 - Maintains home page redirects based on auth status
 
 ### 3. Modern UI
+
 - Gradient backgrounds
 - Rounded corners and shadows
 - Responsive design (mobile-friendly)
@@ -116,17 +122,19 @@ Middleware intercepts all requests and:
 - Loading states
 
 ### 4. Type Safety
+
 Complete TypeScript implementation:
+
 ```typescript
 interface LoginRequest {
-  email: string;
-  password: string;
+	email: string;
+	password: string;
 }
 
 interface LoginResponse {
-  success: boolean;
-  message?: string;
-  error?: string;
+	success: boolean;
+	message?: string;
+	error?: string;
 }
 ```
 
@@ -135,30 +143,34 @@ interface LoginResponse {
 ### POST /api/auth/login
 
 **Request:**
+
 ```json
 {
-  "email": "admin@company.com",
-  "password": "admin123"
+	"email": "admin@company.com",
+	"password": "admin123"
 }
 ```
 
 **Success Response (200):**
+
 ```json
 {
-  "success": true,
-  "message": "Login successful"
+	"success": true,
+	"message": "Login successful"
 }
 ```
 
 **Error Response (401):**
+
 ```json
 {
-  "success": false,
-  "error": "Invalid email or password"
+	"success": false,
+	"error": "Invalid email or password"
 }
 ```
 
 **Cookie Set:**
+
 ```
 Set-Cookie: auth-token=secret-auth-token-12345; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800
 ```
@@ -166,14 +178,16 @@ Set-Cookie: auth-token=secret-auth-token-12345; Path=/; HttpOnly; SameSite=Lax; 
 ### POST /api/auth/logout
 
 **Success Response (200):**
+
 ```json
 {
-  "success": true,
-  "message": "Logged out successfully"
+	"success": true,
+	"message": "Logged out successfully"
 }
 ```
 
 **Cookie Cleared:**
+
 ```
 Set-Cookie: auth-token=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0
 ```
@@ -181,14 +195,18 @@ Set-Cookie: auth-token=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0
 ## File Descriptions
 
 ### `app/types/auth.ts`
+
 Defines TypeScript interfaces for authentication:
+
 - `LoginRequest`: Shape of login form data
 - `LoginResponse`: Shape of API responses
 - `User`: User object structure
 - `AuthContext`: Context state shape
 
 ### `app/components/LoginForm.tsx`
+
 Reusable login form component:
+
 - Client component with form handling
 - Validation and error display
 - Loading state management
@@ -196,14 +214,18 @@ Reusable login form component:
 - Demo credentials display
 
 ### `app/login/page.tsx`
+
 Login page layout:
+
 - Centered card design
 - Logo and branding
 - Embeds LoginForm component
 - Metadata for SEO
 
 ### `app/dashboard/page.tsx`
+
 Protected dashboard:
+
 - Welcome message
 - Chat interface placeholder
 - User profile card
@@ -211,25 +233,33 @@ Protected dashboard:
 - Logout button with form
 
 ### `app/page.tsx`
+
 Home page redirect:
+
 - Checks for auth token
 - Redirects to `/dashboard` if authenticated
 - Redirects to `/login` if not authenticated
 
 ### `app/api/auth/login/route.ts`
+
 Login API endpoint:
+
 - Validates credentials
 - Sets HTTP-only auth cookie
 - Returns appropriate responses
 - Error handling
 
 ### `app/api/auth/logout/route.ts`
+
 Logout API endpoint:
+
 - Clears auth token cookie
 - Returns success response
 
 ### `middleware.ts`
+
 Route protection middleware:
+
 - Protects `/dashboard` route
 - Redirects unauthenticated users
 - Prevents authenticated users from accessing login
@@ -238,11 +268,13 @@ Route protection middleware:
 ## Development
 
 ### Install Dependencies
+
 ```bash
 npm install
 ```
 
 ### Run Development Server
+
 ```bash
 npm run dev
 ```
@@ -250,6 +282,7 @@ npm run dev
 Server runs at `http://localhost:3000`
 
 ### Build for Production
+
 ```bash
 npm run build
 npm start
@@ -258,6 +291,7 @@ npm start
 ## Testing the Authentication
 
 ### Test Login Flow
+
 1. Visit `http://localhost:3000`
 2. Automatically redirects to `/login`
 3. Enter credentials:
@@ -267,17 +301,20 @@ npm start
 5. Redirects to `/dashboard`
 
 ### Test Logout Flow
+
 1. On dashboard, click "Logout"
 2. Auth cookie is cleared
 3. Redirects to `/login`
 
 ### Test Route Protection
+
 1. Try accessing `/dashboard` without logging in
 2. Middleware automatically redirects to `/login`
 3. Try accessing `/login` while logged in
 4. Middleware automatically redirects to `/dashboard`
 
 ### Test Error Handling
+
 1. On login page, try invalid credentials
 2. Error message appears
 3. Cookie is not set
@@ -286,6 +323,7 @@ npm start
 ## Security Considerations
 
 ✅ **Implemented:**
+
 - HTTP-only cookies (XSS protection)
 - CSRF protection via SameSite cookies
 - Secure flag for production
@@ -295,6 +333,7 @@ npm start
 - Input validation
 
 ⚠️ **For Production:**
+
 - Replace hardcoded credentials with database
 - Add CSRF token validation
 - Implement rate limiting on login endpoint

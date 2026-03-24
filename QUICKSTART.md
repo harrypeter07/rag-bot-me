@@ -57,8 +57,8 @@ mkdir documents
 Create `documents/sample.txt`:
 
 ```
-Our company remote work policy allows employees to work from home 
-2 days per week. All meetings should be scheduled between 10 AM 
+Our company remote work policy allows employees to work from home
+2 days per week. All meetings should be scheduled between 10 AM
 and 4 PM to ensure remote workers can participate.
 
 Vacation policy: Employees receive 20 days of paid vacation per year,
@@ -87,6 +87,7 @@ Open [http://localhost:3000](http://localhost:3000)
 ## 📝 Login
 
 Default credentials:
+
 - **Email**: `admin@company.com`
 - **Password**: `admin123`
 
@@ -189,6 +190,7 @@ rag-bot/
 ## 📚 Full Documentation
 
 For detailed setup, see:
+
 - [RAG_SETUP.md](./RAG_SETUP.md) - Complete setup guide
 - [API_DOCS.md](./API_DOCS.md) - API reference
 - [README.md](./README.md) - Project overview
