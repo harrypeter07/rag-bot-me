@@ -1,14 +1,13 @@
 /**
- * PDF Upload and Processing API
- * Handles PDF upload, text extraction, chunking, embedding generation, and storage in Qdrant
+ * Document Upload and Processing API
+ * Handles PDF/DOCX upload, text extraction, chunking, embedding generation, and storage in Qdrant
  */
 
 export const runtime = "nodejs";
 
 import { NextRequest, NextResponse } from "next/server";
-import { v4 as uuidv4 } from "uuid";
 import { QdrantClient } from "@qdrant/js-client-rest";
-import { processPDF } from "@/app/lib/document-processor";
+import { processDOCX, processPDF } from "@/app/lib/document-processor";
 import { getEmbeddingsBatch } from "@/app/lib/gemini";
 import type {
 	UploadResponse,
@@ -18,6 +17,51 @@ import type {
 
 const COLLECTION_NAME = "company_documents";
 const BATCH_SIZE = 5; // Process embeddings in batches
+const MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024;
+
+function getErrorMessage(error: unknown): string {
+	if (error instanceof Error) return error.message;
+	return String(error);
+}
+
+function isTransientQdrantError(error: unknown): boolean {
+	const message = getErrorMessage(error).toLowerCase();
+	const causeCode =
+		typeof error === "object" &&
+		error !== null &&
+		"cause" in error &&
+		error.cause &&
+		typeof error.cause === "object" &&
+		"code" in error.cause &&
+		typeof error.cause.code === "string"
+			? error.cause.code.toLowerCase()
+			: "";
+
+	return (
+		message.includes("fetch failed") ||
+		message.includes("enotfound") ||
+		causeCode === "enotfound"
+	);
+}
+
+async function withQdrantRetry<T>(operation: () => Promise<T>): Promise<T> {
+	const maxAttempts = 4;
+	let lastError: unknown;
+	for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+		try {
+			return await operation();
+		} catch (error) {
+			lastError = error;
+			if (attempt === maxAttempts || !isTransientQdrantError(error)) {
+				throw error;
+			}
+			await new Promise((resolve) =>
+				setTimeout(resolve, Math.min(350 * 2 ** (attempt - 1), 2500)),
+			);
+		}
+	}
+	throw lastError;
+}
 
 // Initialize Qdrant client
 function initializeQdrant(): QdrantClient {
@@ -34,16 +78,40 @@ function initializeQdrant(): QdrantClient {
 /**
  * Ensure collection exists with correct configuration
  */
-async function ensureCollection(client: QdrantClient): Promise<void> {
+async function ensureCollection(
+	client: QdrantClient,
+	vectorSize: number,
+): Promise<void> {
 	try {
-		await client.getCollection(COLLECTION_NAME);
+		const collection = await withQdrantRetry(() =>
+			client.getCollection(COLLECTION_NAME),
+		);
+		const existingVectorSize = (
+			collection as {
+				config?: { params?: { vectors?: { size?: number } } };
+			}
+		).config?.params?.vectors?.size;
+		if (
+			typeof existingVectorSize === "number" &&
+			existingVectorSize !== vectorSize
+		) {
+			throw new Error(
+				`Collection vector size mismatch. Existing=${existingVectorSize}, required=${vectorSize}. Recreate collection with setup script.`,
+			);
+		}
 		console.log(`✓ Collection "${COLLECTION_NAME}" exists`);
-	} catch {
+	} catch (error) {
+		const errorMessage =
+			error instanceof Error ? error.message : String(error);
+		if (!errorMessage.includes("404")) {
+			throw error;
+		}
+
 		console.log(`Creating collection "${COLLECTION_NAME}"...`);
 		try {
 			await client.createCollection(COLLECTION_NAME, {
 				vectors: {
-					size: 768, // Gemini embedding-001 produces 768-dimensional vectors
+					size: vectorSize,
 					distance: "Cosine",
 				},
 			});
@@ -107,43 +175,60 @@ export async function POST(
 			);
 		}
 
-		// Validate file is PDF
-		if (!file.type.includes("pdf")) {
+		const fileName = file.name;
+		const fileExt = fileName.split(".").pop()?.toLowerCase();
+		const isPdf = file.type.includes("pdf") || fileExt === "pdf";
+		const isDocx =
+			file.type.includes(
+				"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+			) || fileExt === "docx";
+		if (!isPdf && !isDocx) {
 			return NextResponse.json<UploadResponseError>(
 				{
 					success: false,
-					error: "Only PDF files are supported",
+					error: "Only PDF and DOCX files are supported",
 				},
 				{ status: 400 },
 			);
 		}
 
-		const fileName = file.name;
-		const pdfBuffer = Buffer.from(await file.arrayBuffer());
+		if (file.size > MAX_FILE_SIZE_BYTES) {
+			return NextResponse.json<UploadResponseError>(
+				{
+					success: false,
+					error: "File is too large. Maximum size is 50MB.",
+				},
+				{ status: 400 },
+			);
+		}
+
+		const fileBuffer = Buffer.from(await file.arrayBuffer());
 
 		// Step 1: Extract text and chunk
 		let chunks: string[];
 		try {
-			chunks = await processPDF(pdfBuffer);
+			chunks = isPdf ? await processPDF(fileBuffer) : await processDOCX(fileBuffer);
 
 			if (chunks.length === 0) {
 				return NextResponse.json<UploadResponseError>(
 					{
 						success: false,
-						error: "No text content found in PDF",
+						error: `No text content found in ${isPdf ? "PDF" : "DOCX"}`,
 					},
 					{ status: 400 },
 				);
 			}
 
-			console.log(`✓ Extracted ${chunks.length} chunks from PDF`);
+			console.log(
+				`✓ Extracted ${chunks.length} chunks from ${isPdf ? "PDF" : "DOCX"}`,
+			);
 		} catch (error) {
 			const errorMessage =
 				error instanceof Error ? error.message : String(error);
 			return NextResponse.json<UploadResponseError>(
 				{
 					success: false,
-					error: `Failed to process PDF: ${errorMessage}`,
+					error: `Failed to process document: ${errorMessage}`,
 				},
 				{ status: 400 },
 			);
@@ -176,7 +261,11 @@ export async function POST(
 		const qdrant = initializeQdrant();
 
 		try {
-			await ensureCollection(qdrant);
+			const vectorSize = embeddings[0]?.length;
+			if (!vectorSize) {
+				throw new Error("Unable to detect embedding vector size");
+			}
+			await ensureCollection(qdrant, vectorSize);
 		} catch (error) {
 			const errorMessage =
 				error instanceof Error ? error.message : String(error);
@@ -192,7 +281,7 @@ export async function POST(
 		// Step 4: Upload vectors to Qdrant
 		try {
 			const points = chunks.map((chunk, index) => ({
-				id: Math.random() * 10000000, // Simple ID generation
+				id: Date.now() + index,
 				vector: embeddings[index],
 				payload: {
 					text: chunk,
@@ -208,9 +297,11 @@ export async function POST(
 					Math.min(i + uploadBatchSize, points.length),
 				);
 
-				await qdrant.upsert(COLLECTION_NAME, {
-					points: batch,
-				});
+				await withQdrantRetry(() =>
+					qdrant.upsert(COLLECTION_NAME, {
+						points: batch,
+					}),
+				);
 
 				console.log(
 					`✓ Uploaded ${Math.min(i + uploadBatchSize, points.length)}/${points.length} vectors`,
@@ -260,8 +351,11 @@ export async function POST(
 export async function GET(): Promise<NextResponse> {
 	return NextResponse.json(
 		{
-			message: "PDF Upload API is running",
-			supported_formats: ["application/pdf"],
+			message: "Document Upload API is running",
+			supported_formats: [
+				"application/pdf",
+				"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+			],
 			max_file_size: "50MB",
 		},
 		{ status: 200 },

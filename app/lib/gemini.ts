@@ -42,7 +42,25 @@ function getGenAI(): GoogleGenerativeAI {
 /**
  * List of Gemini models to use for embeddings, in order of preference
  */
-const EMBEDDING_MODELS = ["models/text-embedding-004", "models/embedding-001"];
+const EMBEDDING_MODELS = [
+	"gemini-embedding-001",
+];
+
+function extractRetryDelayMs(message: string): number | null {
+	const secondsMatch = message.match(/retry in\s+(\d+)(?:\.\d+)?s/i);
+	if (secondsMatch?.[1]) {
+		return Number(secondsMatch[1]) * 1000;
+	}
+	return null;
+}
+
+function isQuotaError(message: string): boolean {
+	return (
+		message.toLowerCase().includes("429") ||
+		message.toLowerCase().includes("quota exceeded") ||
+		message.toLowerCase().includes("too many requests")
+	);
+}
 
 /**
  * Generate embedding for text using Gemini with fallback models
@@ -69,27 +87,50 @@ export async function getEmbedding(text: string): Promise<number[]> {
 			return embedding;
 		} catch (error) {
 			lastError = error instanceof Error ? error : new Error(String(error));
+			if (isQuotaError(lastError.message)) {
+				const retryDelayMs = extractRetryDelayMs(lastError.message) ?? 5000;
+				console.warn(
+					`Embedding quota hit for ${modelName}, retrying in ${Math.ceil(
+						retryDelayMs / 1000,
+					)}s...`,
+				);
+				await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+				try {
+					const genAI = getGenAI();
+					const model = genAI.getGenerativeModel({ model: modelName });
+					const retryResult = await model.embedContent(text);
+					const retryEmbedding = retryResult.embedding?.values;
+					if (!retryEmbedding || retryEmbedding.length === 0) {
+						throw new Error(`Empty embedding from ${modelName} after retry`);
+					}
+					return retryEmbedding;
+				} catch (retryError) {
+					lastError =
+						retryError instanceof Error
+							? retryError
+							: new Error(String(retryError));
+				}
+			}
 			console.warn(`Embedding model ${modelName} failed: ${lastError.message}`);
 			// Continue to next model
 			continue;
 		}
 	}
 
-	// Fallback to Hugging Face
-	try {
-		console.log(
-			"Attempting to generate embedding with Hugging Face (local model)...",
-		);
-		const hf = await getHuggingFacePipeline();
-		const output = await hf(text, { pooling: "mean", normalize: true });
-		const embedding = Array.from(output.data) as number[];
-
-		// If the collection was created for Gemini (768), but HF is 384, this might fail on Qdrant.
-		// However, we return it and let the user know or handle it.
-		console.log(`✓ Generated HF embedding (size: ${embedding.length})`);
-		return embedding;
-	} catch (hfError) {
-		console.error("Hugging Face fallback failed:", hfError);
+	// Optional fallback to Hugging Face only when explicitly enabled.
+	if (process.env.ALLOW_HF_EMBEDDINGS === "true") {
+		try {
+			console.log(
+				"Attempting to generate embedding with Hugging Face (local model)...",
+			);
+			const hf = await getHuggingFacePipeline();
+			const output = await hf(text, { pooling: "mean", normalize: true });
+			const embedding = Array.from(output.data) as number[];
+			console.log(`✓ Generated HF embedding (size: ${embedding.length})`);
+			return embedding;
+		} catch (hfError) {
+			console.error("Hugging Face fallback failed:", hfError);
+		}
 	}
 
 	throw new Error(
@@ -109,9 +150,11 @@ export async function getEmbeddingsBatch(
 	for (let i = 0; i < texts.length; i += batchSize) {
 		const batch = texts.slice(i, i + batchSize);
 
-		const batchResults = await Promise.all(
-			batch.map((text) => getEmbedding(text)),
-		);
+		const batchResults: number[][] = [];
+		for (const text of batch) {
+			const embedding = await getEmbedding(text);
+			batchResults.push(embedding);
+		}
 
 		results.push(...batchResults);
 
@@ -128,9 +171,10 @@ export async function getEmbeddingsBatch(
  * List of Gemini models to use for chat, in order of preference
  */
 const CHAT_MODELS = [
-	"models/gemini-1.5-flash",
-	"models/gemini-1.5-pro",
-	"models/gemini-1.0-pro",
+	"gemini-2.5-flash",
+	"gemini-2.0-flash",
+	"gemini-flash-latest",
+	"gemini-pro-latest",
 ];
 
 /**
@@ -192,7 +236,7 @@ export async function validateGeminiApiKey(): Promise<boolean> {
 	try {
 		const genAI = getGenAI();
 		const model = genAI.getGenerativeModel({
-			model: "models/gemini-1.5-flash",
+			model: "gemini-2.0-flash",
 		});
 
 		await model.countTokens("test");

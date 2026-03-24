@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import type { ChatMessage, AskResponse } from "@/app/types/chat";
 
 export default function ChatBox() {
@@ -8,6 +8,11 @@ export default function ChatBox() {
 	const [input, setInput] = useState("");
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [typingMessageId, setTypingMessageId] = useState<string | null>(null);
+	const [typedCharCount, setTypedCharCount] = useState<Record<string, number>>({});
+	const [expandedSources, setExpandedSources] = useState<Record<string, boolean>>(
+		{},
+	);
 	const messagesEndRef = useRef<HTMLDivElement>(null);
 
 	// Auto-scroll to latest message
@@ -17,7 +22,83 @@ export default function ChatBox() {
 
 	useEffect(() => {
 		scrollToBottom();
-	}, [messages]);
+	}, [messages, typedCharCount, loading]);
+
+	useEffect(() => {
+		if (!typingMessageId) return;
+		const message = messages.find((m) => m.id === typingMessageId);
+		if (!message) {
+			setTypingMessageId(null);
+			return;
+		}
+
+		const interval = setInterval(() => {
+			setTypedCharCount((prev) => {
+				const current = prev[typingMessageId] ?? 0;
+				const next = Math.min(current + 4, message.content.length);
+				if (next >= message.content.length) {
+					setTypingMessageId(null);
+				}
+				return { ...prev, [typingMessageId]: next };
+			});
+		}, 16);
+
+		return () => clearInterval(interval);
+	}, [typingMessageId, messages]);
+
+	const renderInline = (text: string) => {
+		const segments = text.split(/(\*\*.*?\*\*)/g).filter(Boolean);
+		return segments.map((segment, idx) => {
+			if (segment.startsWith("**") && segment.endsWith("**")) {
+				return <strong key={idx}>{segment.slice(2, -2)}</strong>;
+			}
+			return <span key={idx}>{segment}</span>;
+		});
+	};
+
+	const renderFormattedContent = (text: string) => {
+		const lines = text.split(/\r?\n/);
+		return (
+			<div className="space-y-2 leading-relaxed">
+				{lines.map((line, idx) => {
+					const trimmed = line.trim();
+					if (!trimmed) return <div key={idx} className="h-2" />;
+
+					if (/^(\*|-)\s+/.test(trimmed)) {
+						const value = trimmed.replace(/^(\*|-)\s+/, "");
+						return (
+							<div key={idx} className="flex gap-2">
+								<span className="mt-[7px] h-1.5 w-1.5 rounded-full bg-current opacity-70" />
+								<p className="wrap-break-word">{renderInline(value)}</p>
+							</div>
+						);
+					}
+
+					if (/^\d+\.\s+/.test(trimmed)) {
+						const value = trimmed.replace(/^(\d+\.)\s+/, "$1 ");
+						return (
+							<p key={idx} className="wrap-break-word">
+								{renderInline(value)}
+							</p>
+						);
+					}
+
+					return (
+						<p key={idx} className="wrap-break-word">
+							{renderInline(trimmed)}
+						</p>
+					);
+				})}
+			</div>
+		);
+	};
+
+	const getDisplayedContent = (message: ChatMessage): string => {
+		if (message.role !== "assistant") return message.content;
+		const chars = typedCharCount[message.id];
+		if (typeof chars !== "number") return message.content;
+		return message.content.slice(0, chars);
+	};
 
 	const handleSendMessage = async (e: React.FormEvent) => {
 		e.preventDefault();
@@ -69,6 +150,8 @@ export default function ChatBox() {
 				sources: data.sources,
 			};
 
+			setTypedCharCount((prev) => ({ ...prev, [assistantMessage.id]: 0 }));
+			setTypingMessageId(assistantMessage.id);
 			setMessages((prev) => [...prev, assistantMessage]);
 		} catch (err) {
 			const errorMessage =
@@ -83,6 +166,8 @@ export default function ChatBox() {
 				timestamp: Date.now(),
 			};
 
+			setTypedCharCount((prev) => ({ ...prev, [errorChatMessage.id]: 0 }));
+			setTypingMessageId(errorChatMessage.id);
 			setMessages((prev) => [...prev, errorChatMessage]);
 		} finally {
 			setLoading(false);
@@ -93,12 +178,27 @@ export default function ChatBox() {
 		setMessages([]);
 		setError(null);
 		setInput("");
+		setTypingMessageId(null);
+		setTypedCharCount({});
+		setExpandedSources({});
 	};
 
+	const toggleSources = (messageId: string) => {
+		setExpandedSources((prev) => ({
+			...prev,
+			[messageId]: !prev[messageId],
+		}));
+	};
+
+	const canSend = useMemo(
+		() => !loading && !typingMessageId && !!input.trim(),
+		[loading, typingMessageId, input],
+	);
+
 	return (
-		<div className="flex flex-col h-full bg-white rounded-xl shadow-lg overflow-hidden">
+		<div className="flex flex-col h-full min-h-0 bg-white rounded-xl shadow-lg overflow-hidden">
 			{/* Header */}
-			<div className="border-b border-gray-200 p-4 bg-gradient-to-r from-blue-600 to-indigo-600">
+			<div className="border-b border-gray-200 p-4 bg-linear-to-r from-blue-600 to-indigo-600">
 				<div className="flex items-center justify-between">
 					<h2 className="text-xl font-bold text-white">RAG Assistant</h2>
 					<button
@@ -112,7 +212,7 @@ export default function ChatBox() {
 			</div>
 
 			{/* Messages Container */}
-			<div className="flex-1 overflow-y-auto p-6 space-y-4 bg-gradient-to-b from-gray-50 to-white">
+			<div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-4 bg-linear-to-b from-gray-50 to-white">
 				{messages.length === 0 ? (
 					<div className="h-full flex items-center justify-center text-center">
 						<div>
@@ -141,24 +241,39 @@ export default function ChatBox() {
 											: "bg-gray-200 text-gray-800 rounded-bl-none"
 									}`}
 								>
-									<p className="whitespace-pre-wrap break-words">
-										{message.content}
-									</p>
+									{renderFormattedContent(getDisplayedContent(message))}
 
 									{/* Sources */}
 									{message.sources && message.sources.length > 0 && (
-										<div className="mt-3 pt-3 border-t border-gray-400 text-sm">
-											<p className="font-semibold mb-2">Sources:</p>
-											<ul className="space-y-1">
-												{message.sources.slice(0, 3).map((source, idx) => (
-													<li
-														key={idx}
-														className="text-xs opacity-75 line-clamp-2"
-													>
-														• {source.text}
-													</li>
-												))}
-											</ul>
+										<div className="mt-3 pt-3 border-t border-gray-400/60 text-sm">
+											<button
+												type="button"
+												onClick={() => toggleSources(message.id)}
+												className="w-full flex items-center justify-between text-left text-xs font-semibold opacity-80 hover:opacity-100 transition-opacity"
+											>
+												<span>
+													{expandedSources[message.id]
+														? "Hide sources"
+														: `Show sources (${Math.min(
+																message.sources.length,
+																3,
+															)})`}
+												</span>
+												<span>{expandedSources[message.id] ? "▴" : "▾"}</span>
+											</button>
+
+											{expandedSources[message.id] && (
+												<ul className="space-y-1 mt-2">
+													{message.sources.slice(0, 3).map((source, idx) => (
+														<li
+															key={idx}
+															className="text-xs opacity-75 line-clamp-3"
+														>
+															• {source.text}
+														</li>
+													))}
+												</ul>
+											)}
 										</div>
 									)}
 
@@ -207,15 +322,15 @@ export default function ChatBox() {
 						value={input}
 						onChange={(e) => setInput(e.target.value)}
 						placeholder="Ask your question..."
-						disabled={loading}
+						disabled={loading || !!typingMessageId}
 						className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed transition-colors text-gray-800 placeholder-gray-500"
 					/>
 					<button
 						type="submit"
-						disabled={loading || !input.trim()}
+						disabled={!canSend}
 						className="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200 shadow-md hover:shadow-lg disabled:cursor-not-allowed"
 					>
-						{loading ? "..." : "Send"}
+						{loading ? "..." : typingMessageId ? "Typing..." : "Send"}
 					</button>
 				</div>
 			</form>

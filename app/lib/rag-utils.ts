@@ -39,8 +39,8 @@ export function validateEnvironment(): {
 } {
 	const errors: string[] = [];
 
-	if (!process.env.OPENAI_API_KEY) {
-		errors.push("OPENAI_API_KEY is not set");
+	if (!process.env.GEMINI_API_KEY) {
+		errors.push("GEMINI_API_KEY is not set");
 	}
 
 	if (!process.env.QDRANT_URL) {

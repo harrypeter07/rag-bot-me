@@ -31,10 +31,10 @@ export default function DashboardPage() {
 	};
 
 	return (
-		<div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
-			<div className="max-w-6xl mx-auto py-8 px-4">
+		<div className="h-screen overflow-hidden bg-linear-to-br from-blue-50 to-indigo-100">
+			<div className="max-w-6xl mx-auto h-full py-6 px-4 flex flex-col">
 				{/* Header */}
-				<div className="mb-8">
+				<div className="mb-6 shrink-0">
 					<div className="flex items-center justify-between">
 						<div>
 							<h1 className="text-4xl font-bold text-gray-800 mb-2">
@@ -57,21 +57,21 @@ export default function DashboardPage() {
 				</div>
 
 				{/* Main Content Grid */}
-				<div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+				<div className="grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1 min-h-0">
 					{/* Chat Area */}
-					<div className="lg:col-span-2">
-						<div className="h-screen lg:h-auto">
+					<div className="lg:col-span-2 min-h-0">
+						<div className="h-full min-h-0">
 							<ChatBox />
 						</div>
 					</div>
 
 					{/* Sidebar */}
-					<div className="space-y-6">
+					<div className="space-y-6 overflow-y-auto pr-1">
 						{/* User Info Card */}
 						<div className="bg-white rounded-xl shadow-lg p-6">
 							<h3 className="text-xl font-bold text-gray-800 mb-4">Account</h3>
 							<div className="space-y-3">
-								<div className="bg-gradient-to-br from-blue-50 to-blue-100 p-4 rounded-lg">
+								<div className="bg-linear-to-br from-blue-50 to-blue-100 p-4 rounded-lg">
 									<p className="text-xs text-gray-600 font-semibold uppercase">
 										Email
 									</p>
@@ -79,7 +79,7 @@ export default function DashboardPage() {
 										admin@company.com
 									</p>
 								</div>
-								<div className="bg-gradient-to-br from-indigo-50 to-indigo-100 p-4 rounded-lg">
+								<div className="bg-linear-to-br from-indigo-50 to-indigo-100 p-4 rounded-lg">
 									<p className="text-xs text-gray-600 font-semibold uppercase">
 										Status
 									</p>

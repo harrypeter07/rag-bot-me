@@ -1,6 +1,6 @@
 /**
- * Document Uploader Script for PDFs
- * Handles PDF extraction and uploads embeddings to Qdrant using Google Gemini
+ * Document Uploader Script for PDF/DOCX files
+ * Handles extraction and uploads embeddings to Qdrant using Google Gemini
  */
 
 import dotenv from "dotenv";
@@ -11,6 +11,7 @@ import path from "path";
 import { QdrantClient } from "@qdrant/js-client-rest";
 import {
 	extractTextFromPDF,
+	extractTextFromDOCX,
 	chunkText,
 	cleanText,
 } from "@/app/lib/document-processor";
@@ -18,13 +19,36 @@ import { getEmbedding } from "@/app/lib/gemini";
 
 const COLLECTION_NAME = "company_documents";
 const DOCUMENTS_DIR = "./documents";
-const MAX_PDFS = 5;
+const MAX_DOCS = 20;
 const EMBEDDING_BATCH_SIZE = 5;
 const EMBEDDING_DELAY = 100;
+
+function getCollectionVectorSize(config: unknown): number | null {
+	if (
+		config &&
+		typeof config === "object" &&
+		"config" in config &&
+		config.config &&
+		typeof config.config === "object" &&
+		"params" in config.config &&
+		config.config.params &&
+		typeof config.config.params === "object" &&
+		"vectors" in config.config.params &&
+		config.config.params.vectors &&
+		typeof config.config.params.vectors === "object" &&
+		"size" in config.config.params.vectors &&
+		typeof config.config.params.vectors.size === "number"
+	) {
+		return config.config.params.vectors.size;
+	}
+
+	return null;
+}
 
 const qdrant = new QdrantClient({
 	url: process.env.QDRANT_URL || "http://localhost:6333",
 	apiKey: process.env.QDRANT_API_KEY,
+	checkCompatibility: false,
 });
 
 interface DocumentChunk {
@@ -48,11 +72,18 @@ async function validateCollection() {
 		const collection = await qdrant.getCollection(COLLECTION_NAME);
 		console.log(`✓ Collection "${COLLECTION_NAME}" exists`);
 		console.log(`  Vectors: ${collection.points_count || 0}`);
-		return true;
-	} catch {
-		console.error(`✗ Collection "${COLLECTION_NAME}" not found`);
-		console.log("Create it with: npx tsx app/scripts/setup-qdrant.ts");
-		return false;
+		return collection;
+	} catch (error) {
+		const errorMsg = error instanceof Error ? error.message : String(error);
+		if (errorMsg.includes("404")) {
+			console.error(`✗ Collection "${COLLECTION_NAME}" not found`);
+			console.log("Create it with: npx tsx app/scripts/setup-qdrant.ts");
+			return null;
+		}
+
+		throw new Error(
+			`Failed to connect to Qdrant while validating collection: ${errorMsg}`,
+		);
 	}
 }
 
@@ -63,23 +94,28 @@ async function loadDocuments(): Promise<DocumentChunk[]> {
 	}
 
 	const files = fs.readdirSync(DOCUMENTS_DIR);
-	const pdfFiles = files.filter((f) => f.endsWith(".pdf")).slice(0, MAX_PDFS);
+	const supportedFiles = files
+		.filter((f) => f.toLowerCase().endsWith(".pdf") || f.toLowerCase().endsWith(".docx"))
+		.slice(0, MAX_DOCS);
 
-	if (pdfFiles.length === 0) {
-		console.log(`⚠ No PDF files found`);
+	if (supportedFiles.length === 0) {
+		console.log(`⚠ No PDF/DOCX files found`);
 		return [];
 	}
 
-	console.log(`\nFound ${pdfFiles.length} PDF file(s):`);
+	console.log(`\nFound ${supportedFiles.length} document(s):`);
 
 	let allChunks: DocumentChunk[] = [];
 
-	for (const file of pdfFiles) {
+	for (const file of supportedFiles) {
 		const filePath = path.join(DOCUMENTS_DIR, file);
 		try {
 			console.log(`  Processing: ${file}...`);
-			const pdfBuffer = fs.readFileSync(filePath);
-			const text = await extractTextFromPDF(pdfBuffer);
+			const fileBuffer = fs.readFileSync(filePath);
+			const isPdf = file.toLowerCase().endsWith(".pdf");
+			const text = isPdf
+				? await extractTextFromPDF(fileBuffer)
+				: await extractTextFromDOCX(fileBuffer);
 			const cleaned = cleanText(text);
 			const chunks = chunkText(cleaned, 500, 100);
 			console.log(`    ✓ ${chunks.length} chunk(s)`);
@@ -178,9 +214,9 @@ async function main() {
 
 	try {
 		await validateEnvironment();
-		const collectionExists = await validateCollection();
+		const collection = await validateCollection();
 
-		if (!collectionExists) {
+		if (!collection) {
 			console.log("\n⚠ Please create the collection first:");
 			console.log("   npx tsx app/scripts/setup-qdrant.ts");
 			process.exit(1);
@@ -194,6 +230,17 @@ async function main() {
 		}
 
 		const embeddings = await createEmbeddings(chunks);
+		const expectedVectorSize = embeddings[0]?.embedding.length;
+		const collectionVectorSize = getCollectionVectorSize(collection);
+		if (
+			typeof expectedVectorSize === "number" &&
+			typeof collectionVectorSize === "number" &&
+			expectedVectorSize !== collectionVectorSize
+		) {
+			throw new Error(
+				`Embedding dimension mismatch (collection=${collectionVectorSize}, generated=${expectedVectorSize}). Recreate the collection with: npx tsx app/scripts/setup-qdrant.ts`,
+			);
+		}
 		await uploadToQdrant(embeddings);
 
 		console.log(`

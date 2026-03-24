@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * Document Processing Utilities
- * Handles PDF extraction and text chunking using pdfjs-dist
+ * Handles PDF/DOCX extraction and text chunking
  */
 
 const CHUNK_SIZE = 500;
@@ -39,6 +39,23 @@ export async function extractTextFromPDF(pdfBuffer: Buffer): Promise<string> {
 	} catch (error) {
 		const errorMessage = error instanceof Error ? error.message : String(error);
 		throw new Error(`Failed to extract text from PDF: ${errorMessage}`);
+	}
+}
+
+/**
+ * Extract text from DOCX buffer using mammoth
+ */
+export async function extractTextFromDOCX(docxBuffer: Buffer): Promise<string> {
+	try {
+		const mammoth = await import("mammoth");
+		const { value } = await mammoth.extractRawText({ buffer: docxBuffer });
+		if (!value || value.trim().length === 0) {
+			throw new Error("No text content found in DOCX");
+		}
+		return value;
+	} catch (error) {
+		const errorMessage = error instanceof Error ? error.message : String(error);
+		throw new Error(`Failed to extract text from DOCX: ${errorMessage}`);
 	}
 }
 
@@ -87,6 +104,19 @@ export async function processPDF(
 	overlap: number = CHUNK_OVERLAP,
 ): Promise<string[]> {
 	const text = await extractTextFromPDF(pdfBuffer);
+	const cleaned = cleanText(text);
+	return chunkText(cleaned, chunkSize, overlap);
+}
+
+/**
+ * Full pipeline: DOCX -> clean -> chunk
+ */
+export async function processDOCX(
+	docxBuffer: Buffer,
+	chunkSize: number = CHUNK_SIZE,
+	overlap: number = CHUNK_OVERLAP,
+): Promise<string[]> {
+	const text = await extractTextFromDOCX(docxBuffer);
 	const cleaned = cleanText(text);
 	return chunkText(cleaned, chunkSize, overlap);
 }

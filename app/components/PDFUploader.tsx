@@ -9,31 +9,78 @@ export default function PDFUploader() {
 	const [message, setMessage] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [progress, setProgress] = useState(0);
+	const [stage, setStage] = useState<string>("");
 
 	const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
 		const selectedFile = e.target.files?.[0];
 		if (selectedFile) {
-			if (selectedFile.type !== "application/pdf") {
-				setError("Please upload a PDF file");
+			const name = selectedFile.name.toLowerCase();
+			const isPdf = selectedFile.type === "application/pdf" || name.endsWith(".pdf");
+			const isDocx =
+				selectedFile.type ===
+					"application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+				name.endsWith(".docx");
+			if (!isPdf && !isDocx) {
+				setError("Please upload a PDF or DOCX file");
+				setFile(null);
+				return;
+			}
+			if (selectedFile.size > 50 * 1024 * 1024) {
+				setError("File too large. Maximum allowed size is 50MB.");
 				setFile(null);
 				return;
 			}
 			setFile(selectedFile);
 			setError(null);
 			setMessage(null);
+			setStage("");
 		}
 	};
+
+	const uploadWithProgress = (formData: FormData): Promise<UploadResponse> =>
+		new Promise((resolve, reject) => {
+			const xhr = new XMLHttpRequest();
+			xhr.open("POST", "/api/upload");
+			xhr.upload.onprogress = (event) => {
+				if (event.lengthComputable) {
+					const uploaded = Math.round((event.loaded / event.total) * 50);
+					setProgress(Math.max(5, uploaded));
+					setStage("Uploading file...");
+				}
+			};
+			xhr.onload = () => {
+				try {
+					const data = JSON.parse(xhr.responseText) as UploadResponse;
+					if (xhr.status >= 200 && xhr.status < 300) {
+						resolve(data);
+						return;
+					}
+					reject(
+						new Error(
+							"error" in data && data.error
+								? data.error
+								: `Upload failed with status ${xhr.status}`,
+						),
+					);
+				} catch {
+					reject(new Error("Invalid response from upload API"));
+				}
+			};
+			xhr.onerror = () => reject(new Error("Network error while uploading file"));
+			xhr.send(formData);
+		});
 
 	const handleUpload = async (e: React.FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
 
 		if (!file) {
-			setError("Please select a PDF file");
+			setError("Please select a PDF or DOCX file");
 			return;
 		}
 
 		setLoading(true);
-		setProgress(0);
+		setProgress(5);
+		setStage("Preparing upload...");
 		setError(null);
 		setMessage(null);
 
@@ -41,45 +88,30 @@ export default function PDFUploader() {
 			const formData = new FormData();
 			formData.append("file", file);
 
-			setProgress(30);
-
-			const response = await fetch("/api/upload", {
-				method: "POST",
-				body: formData,
-			});
-
-			setProgress(70);
-
-			if (!response.ok) {
-				const errorData = (await response.json()) as UploadResponse;
-				throw new Error(
-					"error" in errorData
-						? errorData.error
-						: "Upload failed with unknown error",
-				);
-			}
-
-			const data = (await response.json()) as UploadResponse;
+			const data = await uploadWithProgress(formData);
 
 			if (!data.success) {
 				throw new Error("error" in data ? data.error : "Upload failed");
 			}
 
+			setStage("Indexing document embeddings...");
+			setProgress(100);
 			setMessage(
-				`✓ ${("chunksProcessed" in data && data.chunksProcessed) || 0} chunks processed and uploaded!`,
+				`✓ ${("chunksProcessed" in data && data.chunksProcessed) || 0} chunks indexed from ${file.name}`,
 			);
 			setFile(null);
-			setProgress(100);
 
-			// Reset after 2 seconds
+			// Reset after a short delay so user can read status
 			setTimeout(() => {
 				setMessage(null);
 				setProgress(0);
-			}, 2000);
+				setStage("");
+			}, 2500);
 		} catch (err) {
 			const errorMessage = err instanceof Error ? err.message : "Upload failed";
 			setError(errorMessage);
 			setProgress(0);
+			setStage("");
 		} finally {
 			setLoading(false);
 		}
@@ -87,14 +119,14 @@ export default function PDFUploader() {
 
 	return (
 		<div className="bg-white rounded-xl shadow-lg p-6">
-			<h3 className="text-xl font-bold text-gray-800 mb-4">Upload PDF</h3>
+			<h3 className="text-xl font-bold text-gray-800 mb-4">Upload Document</h3>
 
 			<form onSubmit={handleUpload} className="space-y-4">
 				{/* File Input */}
 				<div className="border-2 border-dashed border-gray-300 rounded-lg p-6 hover:border-blue-500 transition-colors">
 					<input
 						type="file"
-						accept="application/pdf"
+						accept="application/pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 						onChange={handleFileChange}
 						disabled={loading}
 						className="w-full"
@@ -108,12 +140,17 @@ export default function PDFUploader() {
 				</div>
 
 				{/* Progress Bar */}
-				{progress > 0 && (
-					<div className="w-full bg-gray-200 rounded-full h-2">
-						<div
-							className="bg-blue-600 h-2 rounded-full transition-all duration-300"
-							style={{ width: `${progress}%` }}
-						></div>
+				{(progress > 0 || loading) && (
+					<div className="space-y-2">
+						<div className="w-full bg-gray-200 rounded-full h-2">
+							<div
+								className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+								style={{ width: `${progress}%` }}
+							></div>
+						</div>
+						<p className="text-xs text-gray-700">
+							{stage || (loading ? "Processing..." : "Completed")}
+						</p>
 					</div>
 				)}
 
@@ -138,7 +175,7 @@ export default function PDFUploader() {
 					disabled={!file || loading}
 					className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200 disabled:cursor-not-allowed"
 				>
-					{loading ? `Uploading... ${progress}%` : "Upload PDF"}
+					{loading ? `Processing... ${progress}%` : "Upload and Index"}
 				</button>
 			</form>
 
@@ -146,8 +183,8 @@ export default function PDFUploader() {
 			<div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-gray-800">
 				<p>
 					<strong>Note:</strong> PDFs are automatically chunked, embedded, and
-					indexed. You can start asking questions about them immediately after
-					upload.
+					indexed. DOCX files are also supported. You can start asking questions
+					immediately after upload is complete.
 				</p>
 			</div>
 		</div>
