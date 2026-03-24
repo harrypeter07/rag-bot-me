@@ -42,7 +42,9 @@ async function setupCollection() {
 			console.log(`  Distance metric: Cosine`);
 		} catch (createError) {
 			const errorMsg =
-				createError instanceof Error ? createError.message : String(createError);
+				createError instanceof Error
+					? createError.message
+					: String(createError);
 			console.error(`✗ Failed to create collection: ${errorMsg}`);
 
 			// More detailed error handling

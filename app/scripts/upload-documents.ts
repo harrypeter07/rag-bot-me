@@ -71,46 +71,9 @@ async function validateCollection() {
 	} catch {
 		console.error(`✗ Collection "${COLLECTION_NAME}" not found`);
 		console.log("\nCreate it with:");
-		console.log(
-			`curl -X PUT ${process.env.QDRANT_URL}/collections/${COLLECTION_NAME} \\`,
-		);
-		console.log(`  -H "Content-Type: application/json" \\`);
-		console.log(`  -d '{
-      "vectors": {
-        "size": 768,
-        "distance": "Cosine"
-      }
-    }'`);
+		console.log("  npx tsx app/scripts/setup-qdrant.ts");
 		return false;
 	}
-}
-
-/**
- * Split text into overlapping chunks
- */
-function chunkText(text: string): DocumentChunk[] {
-	const chunks: DocumentChunk[] = [];
-	let start = 0;
-	let index = 0;
-
-	while (start < text.length) {
-		const end = Math.min(start + CHUNK_SIZE, text.length);
-		const chunkText = text.substring(start, end).trim();
-
-		if (chunkText.length > 100) {
-			// Only include chunks with meaningful content
-			chunks.push({
-				text: chunkText,
-				source: "user-document",
-				chunkIndex: index,
-			});
-			index++;
-		}
-
-		start += CHUNK_SIZE - CHUNK_OVERLAP;
-	}
-
-	return chunks;
 }
 
 /**
