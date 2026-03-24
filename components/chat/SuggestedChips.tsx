@@ -24,6 +24,7 @@ export default function SuggestedChips({
 			<div className="grid grid-cols-1 md:grid-cols-2 gap-3">
 				{SUGGESTIONS.map((item) => (
 					<button
+						type="button"
 						key={item}
 						onClick={() => onSelect(item)}
 						className="text-left bg-brand-white border border-brand-border rounded-card p-4 hover:border-brand-red hover:shadow-brand-hover hover:-translate-y-[2px] transition-all duration-150"
@@ -39,6 +40,7 @@ export default function SuggestedChips({
 		<div className="flex gap-2 overflow-x-auto hide-scrollbar py-1">
 			{SUGGESTIONS.slice(0, 4).map((item) => (
 				<button
+					type="button"
 					key={item}
 					onClick={() => onSelect(item)}
 					className="whitespace-nowrap rounded-chip border border-brand-border bg-brand-bg-light px-3 py-1.5 text-xs font-medium text-brand-gray-mid hover:bg-brand-red-tint hover:text-brand-red hover:border-brand-red transition-all duration-100"

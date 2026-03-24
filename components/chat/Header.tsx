@@ -12,6 +12,7 @@ export default function Header({ onNewChat, onMenuClick }: HeaderProps) {
 			<div className="h-full px-3 md:px-6 flex items-center justify-between">
 				<div className="flex items-center gap-3">
 					<button
+						type="button"
 						onClick={onMenuClick}
 						className="md:hidden p-2 rounded-btn text-brand-gray-mid hover:text-brand-red hover:bg-brand-red-tint transition-all duration-150"
 						aria-label="Open menu"
@@ -47,6 +48,7 @@ export default function Header({ onNewChat, onMenuClick }: HeaderProps) {
 				</div>
 
 				<button
+					type="button"
 					onClick={onNewChat}
 					className="p-2 rounded-btn text-brand-gray-mid hover:text-brand-red hover:bg-brand-red-tint transition-all duration-150"
 					aria-label="New chat"

@@ -1,6 +1,7 @@
 // Bridgestone AI — ChatWindow
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import MessageBubble from "./MessageBubble";
 import SuggestedChips from "./SuggestedChips";
 import TypingIndicator from "./TypingIndicator";
@@ -19,6 +20,8 @@ interface ChatWindowProps {
 	loading: boolean;
 	onSuggestionSelect: (value: string) => void;
 	onCopy?: (text: string) => void;
+	/** Fired when the typewriter effect is animating the latest bot reply */
+	onAssistantTypingChange?: (typing: boolean) => void;
 }
 
 export default function ChatWindow({
@@ -26,11 +29,69 @@ export default function ChatWindow({
 	loading,
 	onSuggestionSelect,
 	onCopy,
+	onAssistantTypingChange,
 }: ChatWindowProps) {
 	const empty = messages.length === 0;
+	const [typingMessageId, setTypingMessageId] = useState<string | null>(null);
+	const [typedCharCount, setTypedCharCount] = useState<Record<string, number>>({});
+	const prevMessageCountRef = useRef(0);
+
+	// Start typewriter when a new bot message is appended
+	useEffect(() => {
+		if (messages.length === 0) {
+			prevMessageCountRef.current = 0;
+			setTypingMessageId(null);
+			setTypedCharCount({});
+			return;
+		}
+
+		if (messages.length > prevMessageCountRef.current) {
+			const last = messages[messages.length - 1];
+			if (last.role === "bot") {
+				setTypedCharCount((p) => ({ ...p, [last.id]: 0 }));
+				setTypingMessageId(last.id);
+			}
+		}
+		prevMessageCountRef.current = messages.length;
+	}, [messages]);
+
+	useEffect(() => {
+		onAssistantTypingChange?.(typingMessageId !== null);
+	}, [typingMessageId, onAssistantTypingChange]);
+
+	useEffect(() => {
+		if (!typingMessageId) return;
+		const message = messages.find(
+			(m) => m.id === typingMessageId && m.role === "bot",
+		);
+		if (!message) {
+			setTypingMessageId(null);
+			return;
+		}
+
+		const interval = setInterval(() => {
+			setTypedCharCount((prev) => {
+				const current = prev[typingMessageId] ?? 0;
+				const next = Math.min(current + 4, message.content.length);
+				if (next >= message.content.length) {
+					setTypingMessageId(null);
+				}
+				return { ...prev, [typingMessageId]: next };
+			});
+		}, 16);
+
+		return () => clearInterval(interval);
+	}, [typingMessageId, messages]);
+
+	const getDisplayedContent = (message: ChatMessage): string | undefined => {
+		if (message.role !== "bot") return undefined;
+		const chars = typedCharCount[message.id];
+		if (typeof chars !== "number") return undefined;
+		return message.content.slice(0, chars);
+	};
 
 	return (
-		<div className="h-full overflow-y-auto chat-scrollbar px-3 md:px-6 pb-32">
+		<div className="h-full overflow-y-auto chat-scrollbar px-3 md:px-6 pb-32 text-brand-black">
 			<div className="max-w-[780px] mx-auto pt-8 md:pt-10">
 				{empty ? (
 					<div className="min-h-[60vh] grid place-items-center text-center">
@@ -55,12 +116,13 @@ export default function ChatWindow({
 								<MessageBubble
 									role={m.role}
 									content={m.content}
+									displayContent={getDisplayedContent(m)}
 									timestamp={m.timestamp}
 									sources={m.sources ?? []}
 									onCopy={onCopy}
 								/>
-								{m.role === "bot" && idx === messages.length - 1 && (
-									<div className="mt-2 ml-10">
+								{m.role === "bot" && idx === messages.length - 1 && !loading && (
+									<div className="mt-2 ml-10 max-sm:ml-0">
 										<SuggestedChips variant="inline" onSelect={onSuggestionSelect} />
 									</div>
 								)}

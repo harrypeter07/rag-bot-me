@@ -13,6 +13,10 @@ export interface ChatMessage {
 export interface SourceChunk {
 	text: string;
 	score: number;
+	/** Original filename from indexed document (Qdrant payload). */
+	fileName?: string;
+	/** Full path / alternate id when it differs from fileName (e.g. ingest source vs display name). */
+	sourceDetail?: string;
 }
 
 export interface AskRequest {

@@ -127,17 +127,22 @@ export default function PDFUploader({ onUploadComplete }: PDFUploaderProps) {
 			<h3 className="text-xl font-bold text-gray-800 mb-4">Upload Document</h3>
 
 			<form onSubmit={handleUpload} className="space-y-4">
-				{/* File Input */}
-				<div className="border-2 border-dashed border-gray-300 rounded-lg p-6 hover:border-blue-500 transition-colors">
-					<input
-						type="file"
-						accept="application/pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-						onChange={handleFileChange}
-						disabled={loading}
-						className="w-full"
-					/>
+				{/* File Input — custom label so text/controls stay visible on all platforms */}
+				<div className="border-2 border-dashed border-gray-300 rounded-lg p-6 hover:border-[#E31837] transition-colors bg-gray-50/80">
+					<label className="flex flex-col items-stretch gap-3 cursor-pointer">
+						<span className="text-sm font-medium text-gray-900">
+							Choose PDF or DOCX
+						</span>
+						<input
+							type="file"
+							accept="application/pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+							onChange={handleFileChange}
+							disabled={loading}
+							className="block w-full text-sm text-gray-900 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-[#E31837] file:text-white hover:file:bg-[#B8122B] file:cursor-pointer disabled:opacity-50"
+						/>
+					</label>
 					{file && (
-						<p className="text-sm text-gray-700 mt-2">
+						<p className="text-sm text-gray-800 mt-3 font-medium">
 							📄 Selected: {file.name} ({(file.size / 1024 / 1024).toFixed(2)}{" "}
 							MB)
 						</p>

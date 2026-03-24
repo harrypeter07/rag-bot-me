@@ -152,7 +152,19 @@ function selectRelevantChunks(
 		if (seen.has(key)) continue;
 		seen.add(key);
 
-		selected.push({ text, score });
+		const rawName = result.payload?.file_name;
+		const rawSource = result.payload?.source;
+		const nameStr = String(rawName || "").trim();
+		const sourceStr = String(rawSource || "").trim();
+		const fileName = (nameStr || sourceStr).trim();
+		const sourceDetail =
+			nameStr && sourceStr && nameStr !== sourceStr ? sourceStr : undefined;
+		selected.push({
+			text,
+			score,
+			...(fileName ? { fileName } : {}),
+			...(sourceDetail ? { sourceDetail } : {}),
+		});
 		if (selected.length >= 4) break;
 	}
 
