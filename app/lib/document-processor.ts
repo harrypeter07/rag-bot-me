@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * Document Processing Utilities
  * Handles PDF extraction and text chunking
@@ -11,8 +12,11 @@ const CHUNK_OVERLAP = 100;
  */
 export async function extractTextFromPDF(pdfBuffer: Buffer): Promise<string> {
 	try {
-		// Proper dynamic import (ESM safe)
-		const pdfParse = (await import("pdf-parse")).default;
+		// Dynamic import to avoid build-time issues with pdf-parse
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+		const pdfParseModule = await import("pdf-parse");
+		// pdf-parse exports as default in CommonJS, but in ESM context we need to handle it differently
+		const pdfParse = (pdfParseModule as any).default || pdfParseModule;
 
 		const data = await pdfParse(pdfBuffer);
 
@@ -22,8 +26,7 @@ export async function extractTextFromPDF(pdfBuffer: Buffer): Promise<string> {
 
 		return data.text;
 	} catch (error) {
-		const errorMessage =
-			error instanceof Error ? error.message : String(error);
+		const errorMessage = error instanceof Error ? error.message : String(error);
 		throw new Error(`Failed to extract text from PDF: ${errorMessage}`);
 	}
 }
@@ -32,10 +35,7 @@ export async function extractTextFromPDF(pdfBuffer: Buffer): Promise<string> {
  * Clean and normalize text
  */
 export function cleanText(text: string): string {
-	return text
-		.replace(/\s+/g, " ")
-		.replace(/\n+/g, " ")
-		.trim();
+	return text.replace(/\s+/g, " ").replace(/\n+/g, " ").trim();
 }
 
 /**
@@ -44,7 +44,7 @@ export function cleanText(text: string): string {
 export function chunkText(
 	text: string,
 	chunkSize: number = CHUNK_SIZE,
-	overlap: number = CHUNK_OVERLAP
+	overlap: number = CHUNK_OVERLAP,
 ): string[] {
 	const chunks: string[] = [];
 	let start = 0;
@@ -73,7 +73,7 @@ export function chunkText(
 export async function processPDF(
 	pdfBuffer: Buffer,
 	chunkSize: number = CHUNK_SIZE,
-	overlap: number = CHUNK_OVERLAP
+	overlap: number = CHUNK_OVERLAP,
 ): Promise<string[]> {
 	const text = await extractTextFromPDF(pdfBuffer);
 	const cleaned = cleanText(text);

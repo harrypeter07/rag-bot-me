@@ -57,10 +57,12 @@ npm run dev
 ## 📄 Example PDFs to Test
 
 ### Option A: Use Sample Docs (Already Included)
+
 - Remote Work Policy
 - Benefits Guide
 
 Upload these to test:
+
 ```bash
 # Files are in ./documents/ folder
 # BUT they need re-embedding for Gemini (768-dim)
@@ -68,6 +70,7 @@ Upload these to test:
 ```
 
 ### Option B: Upload Your Own
+
 1. Prepare a PDF document
 2. Click "Upload PDF" on dashboard
 3. Select your file
@@ -112,14 +115,14 @@ Create `test.pdf` with sample content and upload.
 
 ## 🔑 Key Differences from OpenAI Version
 
-| Feature | OpenAI | Gemini |
-|---------|--------|--------|
-| Embedding Model | text-embedding-3-small | embedding-001 |
-| Vector Size | 1536 | 768 |
-| LLM | gpt-3.5-turbo | gemini-1.5-flash |
-| PDF Upload | No | **Yes!** ✨ |
-| Speed | Medium | **Fast** ✨ |
-| Cost | $0.02/1M tokens | Free tier available |
+| Feature         | OpenAI                 | Gemini              |
+| --------------- | ---------------------- | ------------------- |
+| Embedding Model | text-embedding-3-small | embedding-001       |
+| Vector Size     | 1536                   | 768                 |
+| LLM             | gpt-3.5-turbo          | gemini-1.5-flash    |
+| PDF Upload      | No                     | **Yes!** ✨         |
+| Speed           | Medium                 | **Fast** ✨         |
+| Cost            | $0.02/1M tokens        | Free tier available |
 
 ---
 
@@ -151,21 +154,25 @@ Upload Batch: 100 at a time
 ## 🐛 Troubleshooting
 
 ### "PDF Upload Failed"
+
 - Check file is valid PDF
 - Check PDF is not password-protected
 - Check file size < 50MB
 
 ### "Collection not found"
+
 - Create collection with `curl` command above
 - Vector size MUST be 768
 - Collection name MUST be "company_documents"
 
 ### "No answers from bot"
+
 - Upload a PDF first (using the PDF Uploader)
 - Wait for "Upload success" message
 - Try asking about specific content
 
 ### "Slow Responses"
+
 - Gemini API might be busy
 - Check internet connection
 - Reduce chunk overlap in config
@@ -175,12 +182,15 @@ Upload Batch: 100 at a time
 ## 📊 API Endpoints
 
 ### POST `/api/upload`
+
 Upload PDF and generate embeddings
 
 ### POST `/api/ask`
+
 Ask question, get answer from documents
 
 ### GET `/api/upload`
+
 Check upload endpoint status
 
 ---
@@ -188,6 +198,7 @@ Check upload endpoint status
 ## 🚀 What's Happening Behind the Scenes
 
 ### When You Upload a PDF:
+
 1. PDF → Text extraction (pdf-parse)
 2. Text → Chunks (500 chars, 100-char overlap)
 3. Chunks → Embeddings (Gemini embedding-001)
@@ -195,6 +206,7 @@ Check upload endpoint status
 5. Ready for search!
 
 ### When You Ask a Question:
+
 1. Question → Embedding (Gemini)
 2. Embedding → Search Qdrant (768-dim)
 3. Top 5 chunks → Context
@@ -216,6 +228,7 @@ Check upload endpoint status
 ## 📚 Full Documentation
 
 For detailed setup, see:
+
 - `GEMINI_INTEGRATION.md` - Complete Gemini guide
 - `RAG_SETUP.md` - Advanced setup
 - `API_DOCS.md` - API reference
@@ -243,6 +256,7 @@ Your Gemini-powered RAG chatbot is live. Start uploading documents and asking qu
 ---
 
 **Quick Links:**
+
 - 🔑 [Get Gemini API Key](https://makersuite.google.com/app/apikey)
 - 🐋 [Install Docker](https://docker.com)
 - 📖 [Gemini Docs](https://ai.google.dev/docs)

@@ -1,0 +1,19 @@
+Company Remote Work Policy
+
+Our company remote work policy allows employees to work from home 2 days per week. 
+This policy is designed to provide flexibility while maintaining collaboration and team cohesion.
+
+Guidelines:
+1. Remote work days should be scheduled in advance and communicated to your team
+2. All meetings should be scheduled between 10 AM and 4 PM to ensure timezone compatibility
+3. Employees must maintain productivity and attend all required meetings
+4. Company equipment must be secured and used according to IT policies
+5. Confidential information should not be shared outside of secure company networks
+
+Required Equipment:
+- Secure laptop with VPN access
+- Noise-cancelling headphones for video calls
+- Reliable internet connection with minimum 25 Mbps download speed
+- Desk and ergonomic chair setup
+
+For questions about the remote work policy, please contact the Human Resources department.

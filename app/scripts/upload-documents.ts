@@ -1,31 +1,37 @@
 /**
  * Document Uploader Script
  *
- * This script helps populate the Qdrant collection with document embeddings.
+ * This script helps populate the Qdrant collection with document embeddings using Google Gemini.
  *
  * Usage:
- *   npx ts-node app/scripts/upload-documents.ts
+ *   npx tsx app/scripts/upload-documents.ts
  *
  * Make sure to:
- * 1. Set OPENAI_API_KEY and QDRANT_URL in .env.local
- * 2. Create the collection first (see RAG_SETUP.md)
+ * 1. Set GEMINI_API_KEY and QDRANT_URL in .env.local
+ * 2. Create the collection first (see GEMINI_QUICKSTART.md)
  * 3. Prepare your documents in a directory (e.g., documents/)
  */
 
+// Load environment variables from .env.local
+import dotenv from "dotenv";
+dotenv.config({ path: ".env.local" });
+
 import fs from "fs";
 import path from "path";
-import { OpenAI } from "openai";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 import { QdrantClient } from "@qdrant/js-client-rest";
+import { extractTextFromPDF, chunkText, cleanText } from "@/app/lib/document-processor";
 
 const COLLECTION_NAME = "company_documents";
 const CHUNK_SIZE = 500; // Characters per chunk
 const CHUNK_OVERLAP = 100; // Overlap between chunks
-const DOCUMENTS_DIR = "./documents"; // Directory containing text files
+const DOCUMENTS_DIR = "./documents"; // Directory containing PDF files
+const MAX_PDFS = 5; // Limit to 5 PDFs
+const EMBEDDING_BATCH_SIZE = 5; // Gemini batch size
+const EMBEDDING_DELAY = 100; // Delay between batches (ms)
 
 // Initialize clients
-const openai = new OpenAI({
-	apiKey: process.env.OPENAI_API_KEY,
-});
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
 
 const qdrant = new QdrantClient({
 	url: process.env.QDRANT_URL || "http://localhost:6333",
@@ -42,8 +48,8 @@ interface DocumentChunk {
  * Validate environment variables
  */
 async function validateEnvironment() {
-	if (!process.env.OPENAI_API_KEY) {
-		throw new Error("OPENAI_API_KEY environment variable is not set");
+	if (!process.env.GEMINI_API_KEY) {
+		throw new Error("GEMINI_API_KEY environment variable is not set");
 	}
 
 	if (!process.env.QDRANT_URL) {
@@ -71,7 +77,7 @@ async function validateCollection() {
 		console.log(`  -H "Content-Type: application/json" \\`);
 		console.log(`  -d '{
       "vectors": {
-        "size": 1536,
+        "size": 768,
         "distance": "Cosine"
       }
     }'`);
@@ -108,44 +114,27 @@ function chunkText(text: string): DocumentChunk[] {
 }
 
 /**
- * Load documents from directory
+ * Load PDFs from directory and extract text
  */
-function loadDocuments(): DocumentChunk[] {
+async function loadDocuments(): Promise<DocumentChunk[]> {
 	if (!fs.existsSync(DOCUMENTS_DIR)) {
 		console.log(`\n⚠ Directory "${DOCUMENTS_DIR}" not found`);
 		console.log(`
-Example Usage:
-
-1. Create documents directory:
+Create documents directory:
    mkdir documents
 
-2. Add text files:
-   documents/policy.txt
-   documents/handbook.md
-
-3. Run this script:
-   npm run upload-docs
-
-Sample document content:
----
-Our company remote work policy allows employees to work from home 
-2 days per week. All meetings should be scheduled between 10 AM and 4 PM.
----
+Add PDF files:
+   documents/document1.pdf
+   documents/document2.pdf
 `);
 		return [];
 	}
 
 	const files = fs.readdirSync(DOCUMENTS_DIR);
-	const textFiles = files.filter(
-		(f) =>
-			f.endsWith(".txt") ||
-			f.endsWith(".md") ||
-			f.endsWith(".json") ||
-			f.endsWith(".csv"),
-	);
+	const pdfFiles = files.filter((f) => f.endsWith(".pdf")).slice(0, MAX_PDFS);
 
-	if (textFiles.length === 0) {
-		console.log(`⚠ No documents found in "${DOCUMENTS_DIR}"`);
+	if (pdfFiles.length === 0) {
+		console.log(`⚠ No PDF files found in "${DOCUMENTS_DIR}"`);
 		return [];
 	}
 
@@ -166,39 +155,66 @@ Our company remote work policy allows employees to work from home
 	return allChunks;
 }
 
-/**
- * Create embeddings for chunks
- */
-async function createEmbeddings(
-	chunks: DocumentChunk[],
-): Promise<Array<{ chunk: DocumentChunk; embedding: number[] }>> {
-	const result = [];
-	const batchSize = 10; // Process in batches
+/**pdfFiles.length} PDF file(s):`);
 
-	console.log(`\n🔄 Generating embeddings (${chunks.length} chunks)...`);
+	let allChunks: DocumentChunk[] = [];
 
-	for (let i = 0; i < chunks.length; i += batchSize) {
-		const batch = chunks.slice(i, Math.min(i + batchSize, chunks.length));
+	for (const file of pdfFiles) {
+		const filePath = path.join(DOCUMENTS_DIR, file);
+		try {
+			console.log(`  Processing: ${file}...`);
+			const pdfBuffer = fs.readFileSync(filePath);
+
+			// Extract text from PDF
+			const text = await extractTextFromPDF(pdfBuffer);
+			const cleaned = cleanText(text);
+
+			// Split into chunks
+			const chunks = chunkText(cleaned, CHUNK_SIZE, CHUNK_OVERLAP);
+
+			console.log(`    ✓ ${chunks.length} chunk(s) extracted`);
+
+			// Add file source to chunks
+			const chunksWithSource = chunks.map((text, index) => ({
+				text,
+				source: file,
+				chunkIndex: index,
+			}));
+
+			allChunks = [...allChunks, ...chunksWithSource];
+		} catch (error) {
+			const errorMsg = error instanceof Error ? error.message : String(error);
+			console.error(`  ✗ Failed to process ${file}: ${errorMsg}`);
+		}{ model: "embedding-001" });
+
+	for (let i = 0; i < chunks.length; i += EMBEDDING_BATCH_SIZE) {
+		const batch = chunks.slice(
+			i,
+			Math.min(i + EMBEDDING_BATCH_SIZE, chunks.length),
+		);
 		const texts = batch.map((c) => c.text);
 
 		try {
-			const response = await openai.embeddings.create({
-				model: "text-embedding-3-small",
-				input: texts,
-			});
-
-			for (let j = 0; j < batch.length; j++) {
+			for (const text of texts) {
+				const response = await model.embedContent(text);
 				result.push({
-					chunk: batch[j],
-					embedding: response.data[j].embedding,
+					chunk: batch[texts.indexOf(text)],
+					embedding: response.embedding.values,
 				});
 			}
 
-			const progress = Math.min(i + batchSize, chunks.length);
+			const progress = Math.min(i + EMBEDDING_BATCH_SIZE, chunks.length);
 			console.log(`  ${progress}/${chunks.length} ✓`);
+
+			// Rate limiting delay between batches
+			if (i + EMBEDDING_BATCH_SIZE < chunks.length) {
+				await new Promise((resolve) => setTimeout(resolve, EMBEDDING_DELAY));
+			}
 		} catch (error) {
 			const errorMsg = error instanceof Error ? error.message : String(error);
-			console.error(`  Batch ${i / batchSize + 1} failed: ${errorMsg}`);
+			console.error(
+				`  Batch ${Math.floor(i / EMBEDDING_BATCH_SIZE) + 1} failed: ${errorMsg}`,
+			);
 			throw error;
 		}
 	}
@@ -234,19 +250,21 @@ async function uploadToQdrant(
 		try {
 			await qdrant.upsert(COLLECTION_NAME, {
 				points: batch,
-			});
+			});(PDF)           ║
+╚════════════════════════════════════════╝
+`);
 
-			const progress = Math.min(i + batchSize, points.length);
-			console.log(`  ${progress}/${points.length} vectors uploaded ✓`);
-		} catch (error) {
-			const errorMsg = error instanceof Error ? error.message : String(error);
-			console.error(`  Batch upload failed: ${errorMsg}`);
-			throw error;
+	try {
+		await validateEnvironment();
+		const collectionExists = await validateCollection();
+
+		if (!collectionExists) {
+			console.log("\n⚠ Please create the collection first:");
+			console.log("   npx tsx app/scripts/setup-qdrant.ts");
+			process.exit(1);
 		}
-	}
 
-	console.log(`✓ All vectors uploaded to Qdrant`);
-}
+		const chunks = await
 
 /**
  * Main script

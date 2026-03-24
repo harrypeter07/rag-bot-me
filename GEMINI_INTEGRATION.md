@@ -9,11 +9,13 @@ This document outlines the complete migration of the RAG chatbot from OpenAI to 
 ## 📋 What Changed
 
 ### Before (OpenAI)
+
 - **Embeddings**: text-embedding-3-small (1536-dimensional vectors)
 - **LLM**: gpt-3.5-turbo
 - **Qdrant Vector Size**: 1536
 
 ### After (Gemini)
+
 - **Embeddings**: embedding-001 (768-dimensional vectors)
 - **LLM**: gemini-1.5-flash
 - **Qdrant Vector Size**: 768
@@ -123,27 +125,30 @@ npm run dev
 **Updated to use Gemini**
 
 Request:
+
 ```json
 {
-  "question": "What is the remote work policy?"
+	"question": "What is the remote work policy?"
 }
 ```
 
 Response:
+
 ```json
 {
-  "success": true,
-  "answer": "Based on the documents...",
-  "sources": [
-    {
-      "text": "Relevant chunk...",
-      "score": 0.95
-    }
-  ]
+	"success": true,
+	"answer": "Based on the documents...",
+	"sources": [
+		{
+			"text": "Relevant chunk...",
+			"score": 0.95
+		}
+	]
 }
 ```
 
 Flow:
+
 1. Validate question
 2. Generate embedding (Gemini embedding-001)
 3. Search Qdrant (768-dim vectors)
@@ -156,6 +161,7 @@ Flow:
 **NEW endpoint**
 
 Request:
+
 ```
 POST /api/upload
 Content-Type: multipart/form-data
@@ -164,16 +170,18 @@ file: <PDF file>
 ```
 
 Response:
+
 ```json
 {
-  "success": true,
-  "message": "Successfully processed 15 chunks...",
-  "chunksProcessed": 15,
-  "fileName": "document.pdf"
+	"success": true,
+	"message": "Successfully processed 15 chunks...",
+	"chunksProcessed": 15,
+	"fileName": "document.pdf"
 }
 ```
 
 Flow:
+
 1. Validate PDF file
 2. Extract text from PDF
 3. Split into chunks (500 chars, 100-char overlap)
@@ -187,24 +195,28 @@ Flow:
 ## 🎯 Key Features
 
 ### Embedding Generation
+
 - **Model**: embedding-001
 - **Vector Dimension**: 768
 - **Batch Processing**: Groups of 5 to avoid rate limiting
 - **Rate Limiting**: 100ms delay between batches
 
 ### PDF Processing
+
 - **Chunking**: 500 characters per chunk
 - **Overlap**: 100 characters between chunks
 - **Minimum Chunk**: 50 characters (very small chunks ignored)
 - **Metadata**: Stores file_name with each chunk
 
 ### Answer Generation
+
 - **Model**: gemini-1.5-flash
 - **Context**: Top 5 results from Qdrant
 - **System Prompt**: Strict instruction to answer only from documents
 - **Output**: Natural language answer + source references
 
 ### PDF Upload UI
+
 - Drag-and-drop file selection
 - File type validation (PDF only)
 - File size display
@@ -255,13 +267,13 @@ Batch Size (Qdrant Upload): 100
 
 ### Typical Response Times
 
-| Operation | Time |
-|-----------|------|
-| PDF Upload (1MB) | ~30-60s |
-| Embedding Generation (per 100 chunks) | ~5-10s |
-| Vector Search | ~100ms |
-| Answer Generation | ~2-3s |
-| **Total Chat Response** | **~2-3s** |
+| Operation                             | Time      |
+| ------------------------------------- | --------- |
+| PDF Upload (1MB)                      | ~30-60s   |
+| Embedding Generation (per 100 chunks) | ~5-10s    |
+| Vector Search                         | ~100ms    |
+| Answer Generation                     | ~2-3s     |
+| **Total Chat Response**               | **~2-3s** |
 
 ### Rate Limiting
 
@@ -276,12 +288,14 @@ Batch Size (Qdrant Upload): 100
 ### Gemini Model Selection
 
 **embedding-001**
+
 - 768-dimensional output
 - Optimized for semantic search
 - Cost-effective
 - Good quality embeddings
 
 **gemini-1.5-flash**
+
 - Fast inference
 - Good quality responses
 - Supports 1M context window
@@ -334,26 +348,31 @@ Return to User
 ## 🐛 Troubleshooting
 
 ### "GEMINI_API_KEY not configured"
+
 - Check `.env.local` has GEMINI_API_KEY
 - Restart dev server
 - Verify key is valid
 
 ### "Vector size mismatch"
+
 - Collection was created with 1536 dimensions
 - Delete collection and recreate with 768
 - Re-upload documents
 
 ### "PDF extraction failed"
+
 - Ensure PDF is not corrupted
 - Try a different PDF
 - Check pdf-parse is installed: `npm list pdf-parse`
 
 ### "Qdrant connection refused"
+
 - Check Qdrant is running
 - Verify QDRANT_URL is correct
 - Check network connectivity
 
 ### "Upload too slow"
+
 - Batch size is 5, increase if needed (in gemini.ts)
 - Reduce chunk size (from 500)
 - Check network speed
