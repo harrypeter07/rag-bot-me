@@ -3,7 +3,8 @@
  * Handles PDF extraction and text chunking
  */
 
-import pdfParse from "pdf-parse";
+// @ts-ignore - pdf-parse module compatibility
+const pdfParser = require("pdf-parse");
 
 const CHUNK_SIZE = 500; // Characters per chunk
 const CHUNK_OVERLAP = 100; // Overlap between chunks
@@ -13,12 +14,7 @@ const CHUNK_OVERLAP = 100; // Overlap between chunks
  */
 export async function extractTextFromPDF(pdfBuffer: Buffer): Promise<string> {
 	try {
-		const data = await pdfParse(pdfBuffer);
-
-		if (!data.text || data.text.trim().length === 0) {
-			throw new Error("No text content found in PDF");
-		}
-
+    const data = await pdfParser(pdfBuffer);
 		return data.text;
 	} catch (error) {
 		const errorMessage = error instanceof Error ? error.message : String(error);
