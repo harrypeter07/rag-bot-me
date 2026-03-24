@@ -117,10 +117,10 @@ export default function ChatBox() {
 					<div className="h-full flex items-center justify-center text-center">
 						<div>
 							<div className="text-5xl mb-4">💬</div>
-							<p className="text-gray-500 text-lg">
+							<p className="text-gray-800 text-lg font-semibold">
 								Start a conversation by asking a question
 							</p>
-							<p className="text-gray-400 text-sm mt-2">
+							<p className="text-gray-700 text-sm mt-2">
 								Your questions will search through company documents
 							</p>
 						</div>
@@ -208,7 +208,7 @@ export default function ChatBox() {
 						onChange={(e) => setInput(e.target.value)}
 						placeholder="Ask your question..."
 						disabled={loading}
-						className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed transition-colors"
+						className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed transition-colors text-gray-800 placeholder-gray-500"
 					/>
 					<button
 						type="submit"

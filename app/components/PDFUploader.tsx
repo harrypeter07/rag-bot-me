@@ -100,7 +100,7 @@ export default function PDFUploader() {
 						className="w-full"
 					/>
 					{file && (
-						<p className="text-sm text-gray-600 mt-2">
+						<p className="text-sm text-gray-700 mt-2">
 							📄 Selected: {file.name} ({(file.size / 1024 / 1024).toFixed(2)}{" "}
 							MB)
 						</p>
@@ -143,7 +143,7 @@ export default function PDFUploader() {
 			</form>
 
 			{/* Info Box */}
-			<div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-gray-700">
+			<div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-gray-800">
 				<p>
 					<strong>Note:</strong> PDFs are automatically chunked, embedded, and
 					indexed. You can start asking questions about them immediately after

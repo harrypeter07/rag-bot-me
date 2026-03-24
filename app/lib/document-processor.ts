@@ -3,23 +3,39 @@
  * Handles PDF extraction and text chunking
  */
 
-// @ts-ignore - pdf-parse module compatibility
-const pdfParser = require("pdf-parse");
-
-const CHUNK_SIZE = 500; // Characters per chunk
-const CHUNK_OVERLAP = 100; // Overlap between chunks
+const CHUNK_SIZE = 500;
+const CHUNK_OVERLAP = 100;
 
 /**
- * Extract text from PDF buffer
+ * Extract text from PDF buffer (Next.js safe)
  */
 export async function extractTextFromPDF(pdfBuffer: Buffer): Promise<string> {
 	try {
-    const data = await pdfParser(pdfBuffer);
+		// Proper dynamic import (ESM safe)
+		const pdfParse = (await import("pdf-parse")).default;
+
+		const data = await pdfParse(pdfBuffer);
+
+		if (!data?.text || data.text.trim().length === 0) {
+			throw new Error("No text content found in PDF");
+		}
+
 		return data.text;
 	} catch (error) {
-		const errorMessage = error instanceof Error ? error.message : String(error);
+		const errorMessage =
+			error instanceof Error ? error.message : String(error);
 		throw new Error(`Failed to extract text from PDF: ${errorMessage}`);
 	}
+}
+
+/**
+ * Clean and normalize text
+ */
+export function cleanText(text: string): string {
+	return text
+		.replace(/\s+/g, " ")
+		.replace(/\n+/g, " ")
+		.trim();
 }
 
 /**
@@ -28,16 +44,15 @@ export async function extractTextFromPDF(pdfBuffer: Buffer): Promise<string> {
 export function chunkText(
 	text: string,
 	chunkSize: number = CHUNK_SIZE,
-	overlap: number = CHUNK_OVERLAP,
+	overlap: number = CHUNK_OVERLAP
 ): string[] {
 	const chunks: string[] = [];
 	let start = 0;
 
 	while (start < text.length) {
 		const end = Math.min(start + chunkSize, text.length);
-		const chunk = text.substring(start, end).trim();
+		const chunk = text.slice(start, end).trim();
 
-		// Only include chunks with meaningful content
 		if (chunk.length > 50) {
 			chunks.push(chunk);
 		}
@@ -45,8 +60,7 @@ export function chunkText(
 		start += chunkSize - overlap;
 	}
 
-	if (chunks.length === 0) {
-		// If no chunks were created, return the original text as a single chunk
+	if (chunks.length === 0 && text.trim().length > 0) {
 		chunks.push(text.trim());
 	}
 
@@ -54,24 +68,14 @@ export function chunkText(
 }
 
 /**
- * Clean and normalize text
- */
-export function cleanText(text: string): string {
-	return text
-		.replace(/\s+/g, " ") // Replace multiple spaces with single space
-		.replace(/\n+/g, " ") // Replace newlines with space
-		.trim();
-}
-
-/**
- * Extract text from PDF and chunk it
+ * Full pipeline: PDF → clean → chunk
  */
 export async function processPDF(
 	pdfBuffer: Buffer,
 	chunkSize: number = CHUNK_SIZE,
-	overlap: number = CHUNK_OVERLAP,
+	overlap: number = CHUNK_OVERLAP
 ): Promise<string[]> {
 	const text = await extractTextFromPDF(pdfBuffer);
-	const cleanedText = cleanText(text);
-	return chunkText(cleanedText, chunkSize, overlap);
+	const cleaned = cleanText(text);
+	return chunkText(cleaned, chunkSize, overlap);
 }

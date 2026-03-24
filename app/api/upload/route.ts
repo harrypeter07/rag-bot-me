@@ -3,6 +3,8 @@
  * Handles PDF upload, text extraction, chunking, embedding generation, and storage in Qdrant
  */
 
+export const runtime = "nodejs";
+
 import { NextRequest, NextResponse } from "next/server";
 import { v4 as uuidv4 } from "uuid";
 import { QdrantClient } from "@qdrant/js-client-rest";
