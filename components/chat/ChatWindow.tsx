@@ -1,7 +1,7 @@
 // Bridgestone AI — ChatWindow
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, startTransition } from "react";
 import MessageBubble from "./MessageBubble";
 import SuggestedChips from "./SuggestedChips";
 import TypingIndicator from "./TypingIndicator";
@@ -40,16 +40,20 @@ export default function ChatWindow({
 	useEffect(() => {
 		if (messages.length === 0) {
 			prevMessageCountRef.current = 0;
-			setTypingMessageId(null);
-			setTypedCharCount({});
+			startTransition(() => {
+				setTypingMessageId(null);
+				setTypedCharCount({});
+			});
 			return;
 		}
 
 		if (messages.length > prevMessageCountRef.current) {
 			const last = messages[messages.length - 1];
 			if (last.role === "bot") {
-				setTypedCharCount((p) => ({ ...p, [last.id]: 0 }));
-				setTypingMessageId(last.id);
+				startTransition(() => {
+					setTypedCharCount((p) => ({ ...p, [last.id]: 0 }));
+					setTypingMessageId(last.id);
+				});
 			}
 		}
 		prevMessageCountRef.current = messages.length;
@@ -65,7 +69,7 @@ export default function ChatWindow({
 			(m) => m.id === typingMessageId && m.role === "bot",
 		);
 		if (!message) {
-			setTypingMessageId(null);
+			startTransition(() => setTypingMessageId(null));
 			return;
 		}
 
@@ -73,8 +77,11 @@ export default function ChatWindow({
 			setTypedCharCount((prev) => {
 				const current = prev[typingMessageId] ?? 0;
 				const next = Math.min(current + 4, message.content.length);
-				if (next >= message.content.length) {
-					setTypingMessageId(null);
+				const done = next >= message.content.length;
+				if (done) {
+					queueMicrotask(() => {
+						startTransition(() => setTypingMessageId(null));
+					});
 				}
 				return { ...prev, [typingMessageId]: next };
 			});
