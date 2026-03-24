@@ -4,7 +4,7 @@ const protectedRoutes = ["/dashboard"];
 const publicRoutes = ["/login", "/"];
 const authTokenName = "auth-token";
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
 	const pathname = request.nextUrl.pathname;
 
 	// Check if route is protected

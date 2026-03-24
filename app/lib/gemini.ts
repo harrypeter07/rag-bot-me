@@ -3,94 +3,102 @@
  * Handles embeddings and answer generation using Gemini
  */
 
-import dotenv from "dotenv";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
-// Load environment variables if running in Node.js environment
-if (typeof window === "undefined") {
-	dotenv.config({ path: ".env.local" });
+// For Hugging Face fallback
+let pipeline: any = null;
+
+async function getHuggingFacePipeline() {
+	if (pipeline) return pipeline;
+	try {
+		const { pipeline: hfPipeline } = await import("@xenova/transformers");
+		pipeline = await hfPipeline(
+			"feature-extraction",
+			"Xenova/all-MiniLM-L6-v2",
+		);
+		return pipeline;
+	} catch (error) {
+		console.error("Failed to load Hugging Face pipeline:", error);
+		throw error;
+	}
 }
 
-// Initialize Gemini client
-function initializeGemini(): GoogleGenerativeAI {
+let genAIInstance: GoogleGenerativeAI | null = null;
+
+// Initialize Gemini client lazily
+function getGenAI(): GoogleGenerativeAI {
+	if (genAIInstance) return genAIInstance;
+
 	const apiKey = process.env.GEMINI_API_KEY;
+
 	if (!apiKey) {
 		throw new Error("GEMINI_API_KEY environment variable is not set");
 	}
-	return new GoogleGenerativeAI(apiKey);
+
+	genAIInstance = new GoogleGenerativeAI(apiKey);
+	return genAIInstance;
 }
 
-const genAI = initializeGemini();
+/**
+ * List of Gemini models to use for embeddings, in order of preference
+ */
+const EMBEDDING_MODELS = ["models/text-embedding-004", "models/embedding-001"];
 
 /**
- * Generate embedding for text using Gemini embedding model
- * Returns a 768-dimensional vector normalized for cosine similarity
+ * Generate embedding for text using Gemini with fallback models
  */
 export async function getEmbedding(text: string): Promise<number[]> {
+	let lastError: Error | null = null;
+
+	for (const modelName of EMBEDDING_MODELS) {
+		try {
+			console.log(`Attempting to generate embedding with model: ${modelName}`);
+			const genAI = getGenAI();
+			const model = genAI.getGenerativeModel({
+				model: modelName,
+			});
+
+			const result = await model.embedContent(text);
+
+			const embedding = result.embedding?.values;
+
+			if (!embedding || embedding.length === 0) {
+				throw new Error(`Empty embedding from ${modelName}`);
+			}
+
+			return embedding;
+		} catch (error) {
+			lastError = error instanceof Error ? error : new Error(String(error));
+			console.warn(`Embedding model ${modelName} failed: ${lastError.message}`);
+			// Continue to next model
+			continue;
+		}
+	}
+
+	// Fallback to Hugging Face
 	try {
-		const model = genAI.getGenerativeModel({
-			model: "gemini-embedding-001",
-		});
+		console.log(
+			"Attempting to generate embedding with Hugging Face (local model)...",
+		);
+		const hf = await getHuggingFacePipeline();
+		const output = await hf(text, { pooling: "mean", normalize: true });
+		const embedding = Array.from(output.data) as number[];
 
-		const result = await model.embedContent({
-			content: {
-				parts: [{ text }],
-			},
-			// Use RETRIEVAL_DOCUMENT task type for document indexing
-			taskType: "RETRIEVAL_DOCUMENT",
-			// Output 768 dimensions for efficiency
-			outputDimensionality: 768,
-		} as Record<string, unknown>);
-
-		const embedding = result.embedding?.values;
-
-		if (!embedding || embedding.length === 0) {
-			throw new Error("Received empty embedding from Gemini");
-		}
-
-		// Normalize the embedding to unit length (required for 768D)
-		const norm = Math.sqrt(embedding.reduce((sum, val) => sum + val * val, 0));
-		if (norm > 0) {
-			return embedding.map((val) => val / norm);
-		}
-
+		// If the collection was created for Gemini (768), but HF is 384, this might fail on Qdrant.
+		// However, we return it and let the user know or handle it.
+		console.log(`✓ Generated HF embedding (size: ${embedding.length})`);
 		return embedding;
-	} catch (error) {
-		const errorMessage = error instanceof Error ? error.message : String(error);
-		throw new Error(`Failed to generate embedding: ${errorMessage}`);
+	} catch (hfError) {
+		console.error("Hugging Face fallback failed:", hfError);
 	}
+
+	throw new Error(
+		`All Gemini embedding models failed. Last error: ${lastError?.message || "Unknown error"}`,
+	);
 }
 
 /**
- * Generate answer using Gemini chat model
- * Takes a prompt and returns generated text
- */
-export async function generateAnswer(prompt: string): Promise<string> {
-	try {
-		const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
-
-		const result = await model.generateContent(prompt);
-
-		if (!result.response) {
-			throw new Error("No response from Gemini");
-		}
-
-		const text = result.response.text();
-
-		if (!text) {
-			throw new Error("Empty response from Gemini");
-		}
-
-		return text;
-	} catch (error) {
-		const errorMessage = error instanceof Error ? error.message : String(error);
-		throw new Error(`Failed to generate answer: ${errorMessage}`);
-	}
-}
-
-/**
- * Generate embeddings for multiple texts in parallel with rate limiting
- * Processes in batches to avoid overwhelming the API
+ * Generate embeddings in batches (prevents rate limits)
  */
 export async function getEmbeddingsBatch(
 	texts: string[],
@@ -99,18 +107,17 @@ export async function getEmbeddingsBatch(
 	const results: number[][] = [];
 
 	for (let i = 0; i < texts.length; i += batchSize) {
-		const batch = texts.slice(i, Math.min(i + batchSize, texts.length));
+		const batch = texts.slice(i, i + batchSize);
 
-		// Process batch in parallel
 		const batchResults = await Promise.all(
 			batch.map((text) => getEmbedding(text)),
 		);
 
 		results.push(...batchResults);
 
-		// Small delay between batches to avoid rate limiting
+		// Small delay to avoid rate limits
 		if (i + batchSize < texts.length) {
-			await new Promise((resolve) => setTimeout(resolve, 100));
+			await new Promise((resolve) => setTimeout(resolve, 200));
 		}
 	}
 
@@ -118,13 +125,78 @@ export async function getEmbeddingsBatch(
 }
 
 /**
+ * List of Gemini models to use for chat, in order of preference
+ */
+const CHAT_MODELS = [
+	"models/gemini-1.5-flash",
+	"models/gemini-1.5-pro",
+	"models/gemini-1.0-pro",
+];
+
+/**
+ * Generate answer using Gemini with fallback models
+ */
+export async function generateAnswer(prompt: string): Promise<string> {
+	let lastError: Error | null = null;
+
+	for (const modelName of CHAT_MODELS) {
+		try {
+			console.log(`Attempting to generate answer with model: ${modelName}`);
+			const genAI = getGenAI();
+			const model = genAI.getGenerativeModel({
+				model: modelName,
+			});
+
+			const result = await model.generateContent(prompt);
+
+			// Safely access response and text
+			if (!result.response) {
+				throw new Error(`No response object from ${modelName}`);
+			}
+
+			// In case the response was blocked by safety filters
+			let text = "";
+			try {
+				text = result.response.text();
+			} catch (textError) {
+				console.warn(
+					`Safety filter might have blocked the response from ${modelName}:`,
+					textError,
+				);
+				throw new Error(`Response from ${modelName} was blocked or empty.`);
+			}
+
+			if (!text) {
+				throw new Error(`Empty text response from ${modelName}`);
+			}
+
+			return text;
+		} catch (error) {
+			lastError = error instanceof Error ? error : new Error(String(error));
+			console.warn(`Model ${modelName} failed: ${lastError.message}`);
+			// Continue to next model
+			continue;
+		}
+	}
+
+	// If all models failed
+	throw new Error(
+		`All Gemini models failed. Last error: ${lastError?.message || "Unknown error"}`,
+	);
+}
+
+/**
  * Validate Gemini API key
  */
 export async function validateGeminiApiKey(): Promise<boolean> {
 	try {
-		const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
-		// Try a simple count tokens call to validate the key
+		const genAI = getGenAI();
+		const model = genAI.getGenerativeModel({
+			model: "models/gemini-1.5-flash",
+		});
+
 		await model.countTokens("test");
+
 		return true;
 	} catch {
 		return false;

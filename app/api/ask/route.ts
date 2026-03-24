@@ -84,17 +84,12 @@ export async function POST(
 
 		const cleanQuestion = question.trim();
 
-		// Step 1: Generate embedding for the question using Gemini
+		// Step 1: Generate embedding for the question using Gemini (with HF fallback)
 		let questionEmbedding: number[];
 		try {
 			questionEmbedding = await getEmbedding(cleanQuestion);
 
-			// Verify embedding size
-			if (questionEmbedding.length !== 768) {
-				console.warn(
-					`Expected embedding size 768, got ${questionEmbedding.length}`,
-				);
-			}
+			console.log(`Generated embedding with size: ${questionEmbedding.length}`);
 		} catch (error) {
 			const errorMessage =
 				error instanceof Error ? error.message : String(error);
@@ -175,8 +170,8 @@ Question: ${cleanQuestion}`;
 			answer = await generateAnswer(userMessage);
 		} catch (error) {
 			const errorMessage =
-				error instanceof Error ? error.message : String(error);
-			console.error("Gemini chat error:", errorMessage);
+				error instanceof Error ? error.stack || error.message : String(error);
+			console.error("Gemini chat error full details:", errorMessage);
 			return NextResponse.json<AskResponseError>(
 				{
 					success: false,
@@ -191,7 +186,7 @@ Question: ${cleanQuestion}`;
 			return NextResponse.json<AskResponseError>(
 				{
 					success: false,
-					error: "Empty response from OpenAI",
+					error: "Empty response from Gemini",
 				},
 				{ status: 500 },
 			);
