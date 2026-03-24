@@ -122,30 +122,45 @@ export default function PDFUploader({ onUploadComplete }: PDFUploaderProps) {
 		}
 	};
 
+	const inputId = "rag-doc-upload-input";
+
 	return (
-		<div className="bg-white rounded-xl shadow-lg p-6 text-black">
+		<div className="bg-white rounded-xl shadow-lg p-6 text-black min-w-0 max-w-full overflow-hidden">
 			<h3 className="text-xl font-bold text-gray-800 mb-4">Upload Document</h3>
 
-			<form onSubmit={handleUpload} className="space-y-4">
-				{/* File Input — custom label so text/controls stay visible on all platforms */}
-				<div className="border-2 border-dashed border-gray-300 rounded-lg p-6 hover:border-[#E31837] transition-colors bg-gray-50/80">
-					<label className="flex flex-col items-stretch gap-3 cursor-pointer">
-						<span className="text-sm font-medium text-gray-900">
-							Choose PDF or DOCX
-						</span>
-						<input
-							type="file"
-							accept="application/pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-							onChange={handleFileChange}
-							disabled={loading}
-							className="block w-full text-sm text-gray-900 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-[#E31837] file:text-white hover:file:bg-[#B8122B] file:cursor-pointer disabled:opacity-50"
-						/>
+			<form onSubmit={handleUpload} className="space-y-4 min-w-0">
+				{/* Hidden native input + button avoids long filenames breaking layout */}
+				<div className="border-2 border-dashed border-gray-300 rounded-lg p-4 sm:p-6 hover:border-[#E31837] transition-colors bg-gray-50/80 min-w-0 max-w-full overflow-hidden">
+					<p className="text-sm font-medium text-gray-900 mb-3">Choose PDF or DOCX</p>
+					<input
+						id={inputId}
+						type="file"
+						accept="application/pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+						onChange={handleFileChange}
+						disabled={loading}
+						className="sr-only"
+					/>
+					<label
+						htmlFor={inputId}
+						className={`inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold bg-[#E31837] text-white hover:bg-[#B8122B] cursor-pointer border border-[#C41230] shadow-sm ${loading ? "opacity-50 pointer-events-none" : ""}`}
+					>
+						Choose file
 					</label>
 					{file && (
-						<p className="text-sm text-gray-800 mt-3 font-medium">
-							📄 Selected: {file.name} ({(file.size / 1024 / 1024).toFixed(2)}{" "}
-							MB)
-						</p>
+						<div className="mt-3 min-w-0 space-y-1">
+							<p className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
+								Selected
+							</p>
+							<p
+								className="text-sm font-medium text-gray-900 break-all leading-snug"
+								title={file.name}
+							>
+								📄 {file.name}
+							</p>
+							<p className="text-xs text-gray-600">
+								{(file.size / 1024 / 1024).toFixed(2)} MB
+							</p>
+						</div>
 					)}
 				</div>
 

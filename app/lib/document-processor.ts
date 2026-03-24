@@ -1,41 +1,42 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * Document Processing Utilities
  * Handles PDF/DOCX extraction and text chunking
  */
 
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
 const CHUNK_SIZE = 500;
 const CHUNK_OVERLAP = 100;
 
+function resolvePdfWorkerSrc(): string {
+	const workerPath = path.join(
+		process.cwd(),
+		"node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs",
+	);
+	return pathToFileURL(workerPath).href;
+}
+
 /**
- * Extract text from PDF buffer using pdfjs-dist legacy build
+ * Extract text from PDF using pdf-parse (pdf.js) with an explicit worker `file:` URL.
+ * Next/Turbopack bundles break pdf.js dynamic `import(workerSrc)` unless workerSrc points at node_modules on disk.
  */
 export async function extractTextFromPDF(pdfBuffer: Buffer): Promise<string> {
 	try {
-		// Use the legacy .mjs build for Node.js compatibility
-		const pdfjsLib = await import("pdfjs-dist/legacy/build/pdf.mjs");
-		const getDocument = pdfjsLib.getDocument;
+		const { PDFParse } = await import("pdf-parse");
+		PDFParse.setWorker(resolvePdfWorkerSrc());
 
-		// Convert Buffer to Uint8Array
-		const uint8Array = new Uint8Array(pdfBuffer);
-
-		const pdf = await getDocument({ data: uint8Array }).promise;
-		let fullText = "";
-
-		for (let i = 1; i <= pdf.numPages; i++) {
-			const page = await pdf.getPage(i);
-			const content = await page.getTextContent();
-			const pageText = content.items
-				.map((item: any) => item.str || "")
-				.join("");
-			fullText += pageText + "\n";
+		const parser = new PDFParse({ data: pdfBuffer });
+		try {
+			const result = await parser.getText();
+			const fullText = result.text ?? "";
+			if (!fullText.trim()) {
+				throw new Error("No text content found in PDF");
+			}
+			return fullText;
+		} finally {
+			await parser.destroy();
 		}
-
-		if (!fullText || fullText.trim().length === 0) {
-			throw new Error("No text content found in PDF");
-		}
-
-		return fullText;
 	} catch (error) {
 		const errorMessage = error instanceof Error ? error.message : String(error);
 		throw new Error(`Failed to extract text from PDF: ${errorMessage}`);

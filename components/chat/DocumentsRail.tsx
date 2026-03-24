@@ -125,8 +125,8 @@ export default function DocumentsRail({
 	}
 
 	return (
-		<aside className="hidden lg:flex flex-col w-[300px] shrink-0 border-l border-brand-border bg-brand-white h-[calc(100vh-3.5rem)] md:h-[calc(100vh-4rem)] overflow-y-auto chat-scrollbar">
+		<div className="flex flex-col min-h-0 flex-1 bg-brand-white">
 			{inner}
-		</aside>
+		</div>
 	);
 }
