@@ -1,30 +1,41 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * Document Processing Utilities
- * Handles PDF extraction and text chunking
+ * Handles PDF extraction and text chunking using pdfjs-dist
  */
 
 const CHUNK_SIZE = 500;
 const CHUNK_OVERLAP = 100;
 
 /**
- * Extract text from PDF buffer (Next.js safe)
+ * Extract text from PDF buffer using pdfjs-dist legacy build
  */
 export async function extractTextFromPDF(pdfBuffer: Buffer): Promise<string> {
 	try {
-		// Dynamic import to avoid build-time issues with pdf-parse
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any
-		const pdfParseModule = await import("pdf-parse");
-		// pdf-parse exports as default in CommonJS, but in ESM context we need to handle it differently
-		const pdfParse = (pdfParseModule as any).default || pdfParseModule;
+		// Use the legacy .mjs build for Node.js compatibility
+		const pdfjsLib = await import("pdfjs-dist/legacy/build/pdf.mjs");
+		const getDocument = pdfjsLib.getDocument;
 
-		const data = await pdfParse(pdfBuffer);
+		// Convert Buffer to Uint8Array
+		const uint8Array = new Uint8Array(pdfBuffer);
 
-		if (!data?.text || data.text.trim().length === 0) {
+		const pdf = await getDocument({ data: uint8Array }).promise;
+		let fullText = "";
+
+		for (let i = 1; i <= pdf.numPages; i++) {
+			const page = await pdf.getPage(i);
+			const content = await page.getTextContent();
+			const pageText = content.items
+				.map((item: any) => item.str || "")
+				.join("");
+			fullText += pageText + "\n";
+		}
+
+		if (!fullText || fullText.trim().length === 0) {
 			throw new Error("No text content found in PDF");
 		}
 
-		return data.text;
+		return fullText;
 	} catch (error) {
 		const errorMessage = error instanceof Error ? error.message : String(error);
 		throw new Error(`Failed to extract text from PDF: ${errorMessage}`);
