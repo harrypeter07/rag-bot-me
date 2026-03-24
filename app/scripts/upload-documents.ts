@@ -183,6 +183,8 @@ async function uploadToQdrant(
 		payload: {
 			text: item.chunk.text,
 			source: item.chunk.source,
+			file_name: item.chunk.source,
+			uploaded_at: new Date().toISOString(),
 			chunk_index: item.chunk.chunkIndex,
 		},
 	}));

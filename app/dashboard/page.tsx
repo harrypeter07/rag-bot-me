@@ -1,14 +1,50 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import ChatBox from "@/app/components/ChatBox";
 import PDFUploader from "@/app/components/PDFUploader";
 import type { FormEvent } from "react";
+import type { DocumentsResponse, DocumentSummary } from "@/app/types/chat";
 
 export default function DashboardPage() {
 	const router = useRouter();
 	const [loading, setLoading] = useState(false);
+	const [messageCount, setMessageCount] = useState(0);
+	const [documents, setDocuments] = useState<DocumentSummary[]>([]);
+	const [docsLoading, setDocsLoading] = useState(true);
+	const [docsError, setDocsError] = useState<string | null>(null);
+	const [totalChunks, setTotalChunks] = useState(0);
+
+	const fetchDocuments = useCallback(async () => {
+		setDocsLoading(true);
+		setDocsError(null);
+		try {
+			const response = await fetch("/api/documents", { cache: "no-store" });
+			const data = (await response.json()) as DocumentsResponse;
+			if (!response.ok || !data.success) {
+				throw new Error("error" in data ? data.error : "Failed to fetch documents");
+			}
+			setDocuments(data.documents);
+			setTotalChunks(data.totalChunks);
+		} catch (error) {
+			const errorMessage =
+				error instanceof Error ? error.message : "Failed to fetch documents";
+			setDocsError(errorMessage);
+		} finally {
+			setDocsLoading(false);
+		}
+	}, []);
+
+	useEffect(() => {
+		void fetchDocuments();
+	}, [fetchDocuments]);
+
+	const latestUploadText = useMemo(() => {
+		const firstWithDate = documents.find((doc) => !!doc.uploadedAt);
+		if (!firstWithDate?.uploadedAt) return "N/A";
+		return new Date(firstWithDate.uploadedAt).toLocaleString();
+	}, [documents]);
 
 	const handleLogout = async (e: FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
@@ -61,7 +97,7 @@ export default function DashboardPage() {
 					{/* Chat Area */}
 					<div className="lg:col-span-2 min-h-0">
 						<div className="h-full min-h-0">
-							<ChatBox />
+							<ChatBox onMessagesChange={setMessageCount} />
 						</div>
 					</div>
 
@@ -91,7 +127,7 @@ export default function DashboardPage() {
 						</div>
 
 						{/* PDF Upload Card */}
-						<PDFUploader />
+						<PDFUploader onUploadComplete={fetchDocuments} />
 
 						{/* Statistics Card */}
 						<div className="bg-white rounded-xl shadow-lg p-6">
@@ -101,17 +137,75 @@ export default function DashboardPage() {
 							<div className="space-y-3">
 								<div className="flex justify-between items-center pb-3 border-b border-gray-200">
 									<span className="text-gray-600">Messages</span>
-									<span className="font-bold text-lg text-blue-600">0</span>
+									<span className="font-bold text-lg text-blue-600">
+										{messageCount}
+									</span>
 								</div>
 								<div className="flex justify-between items-center pb-3 border-b border-gray-200">
 									<span className="text-gray-600">Documents</span>
-									<span className="font-bold text-lg text-indigo-600">0</span>
+									<span className="font-bold text-lg text-indigo-600">
+										{documents.length}
+									</span>
+								</div>
+								<div className="flex justify-between items-center pb-3 border-b border-gray-200">
+									<span className="text-gray-600">Total Chunks</span>
+									<span className="font-bold text-lg text-purple-600">
+										{totalChunks}
+									</span>
 								</div>
 								<div className="flex justify-between items-center">
-									<span className="text-gray-600">Last Active</span>
-									<span className="font-bold text-lg text-green-600">Now</span>
+									<span className="text-gray-600">Last Upload</span>
+									<span className="font-bold text-sm text-green-700 text-right max-w-[170px]">
+										{latestUploadText}
+									</span>
 								</div>
 							</div>
+						</div>
+
+						{/* Uploaded Documents */}
+						<div className="bg-white rounded-xl shadow-lg p-6">
+							<div className="flex items-center justify-between mb-4">
+								<h3 className="text-xl font-bold text-gray-800">
+									Uploaded Documents
+								</h3>
+								<button
+									type="button"
+									onClick={() => void fetchDocuments()}
+									className="text-xs px-2 py-1 rounded border border-gray-300 hover:bg-gray-50 text-gray-700"
+								>
+									Refresh
+								</button>
+							</div>
+
+							{docsLoading ? (
+								<p className="text-sm text-gray-600">Loading documents...</p>
+							) : docsError ? (
+								<p className="text-sm text-red-700">{docsError}</p>
+							) : documents.length === 0 ? (
+								<p className="text-sm text-gray-600">No documents indexed yet.</p>
+							) : (
+								<ul className="space-y-3 max-h-56 overflow-y-auto pr-1">
+									{documents.map((doc) => (
+										<li
+											key={doc.fileName}
+											className="border border-gray-200 rounded-lg p-3"
+										>
+											<p className="text-sm font-semibold text-gray-800 break-all">
+												{doc.fileName}
+											</p>
+											<p className="text-xs text-gray-600 mt-1">
+												Chunks: {doc.chunkCount}
+											</p>
+											<p className="text-xs text-gray-600">
+												Uploaded:{" "}
+												{doc.uploadedAt
+													? new Date(doc.uploadedAt).toLocaleString()
+													: "Unknown"}
+											</p>
+										</li>
+									))}
+								</ul>
+							)}
 						</div>
 
 						{/* Info Card */}

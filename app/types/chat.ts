@@ -74,3 +74,23 @@ export interface DocumentChunk {
 	fileName: string;
 	vector: number[];
 }
+
+export interface DocumentSummary {
+	fileName: string;
+	chunkCount: number;
+	uploadedAt?: string;
+}
+
+export interface DocumentsResponseSuccess {
+	success: true;
+	documents: DocumentSummary[];
+	totalDocuments: number;
+	totalChunks: number;
+}
+
+export interface DocumentsResponseError {
+	success: false;
+	error: string;
+}
+
+export type DocumentsResponse = DocumentsResponseSuccess | DocumentsResponseError;

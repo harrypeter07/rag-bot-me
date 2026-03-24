@@ -286,6 +286,7 @@ export async function POST(
 				payload: {
 					text: chunk,
 					file_name: fileName,
+					uploaded_at: new Date().toISOString(),
 				},
 			}));
 

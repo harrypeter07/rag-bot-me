@@ -3,7 +3,11 @@
 import { useState } from "react";
 import type { UploadResponse } from "@/app/types/chat";
 
-export default function PDFUploader() {
+interface PDFUploaderProps {
+	onUploadComplete?: () => void;
+}
+
+export default function PDFUploader({ onUploadComplete }: PDFUploaderProps) {
 	const [file, setFile] = useState<File | null>(null);
 	const [loading, setLoading] = useState(false);
 	const [message, setMessage] = useState<string | null>(null);
@@ -99,6 +103,7 @@ export default function PDFUploader() {
 			setMessage(
 				`✓ ${("chunksProcessed" in data && data.chunksProcessed) || 0} chunks indexed from ${file.name}`,
 			);
+			onUploadComplete?.();
 			setFile(null);
 
 			// Reset after a short delay so user can read status
@@ -118,7 +123,7 @@ export default function PDFUploader() {
 	};
 
 	return (
-		<div className="bg-white rounded-xl shadow-lg p-6">
+		<div className="bg-white rounded-xl shadow-lg p-6 text-black">
 			<h3 className="text-xl font-bold text-gray-800 mb-4">Upload Document</h3>
 
 			<form onSubmit={handleUpload} className="space-y-4">

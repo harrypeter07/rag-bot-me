@@ -3,7 +3,11 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import type { ChatMessage, AskResponse } from "@/app/types/chat";
 
-export default function ChatBox() {
+interface ChatBoxProps {
+	onMessagesChange?: (count: number) => void;
+}
+
+export default function ChatBox({ onMessagesChange }: ChatBoxProps) {
 	const [messages, setMessages] = useState<ChatMessage[]>([]);
 	const [input, setInput] = useState("");
 	const [loading, setLoading] = useState(false);
@@ -23,6 +27,10 @@ export default function ChatBox() {
 	useEffect(() => {
 		scrollToBottom();
 	}, [messages, typedCharCount, loading]);
+
+	useEffect(() => {
+		onMessagesChange?.(messages.length);
+	}, [messages.length, onMessagesChange]);
 
 	useEffect(() => {
 		if (!typingMessageId) return;
