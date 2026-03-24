@@ -17,6 +17,8 @@ type QdrantPayload = {
 	uploaded_at?: string;
 };
 
+type QdrantOffset = string | number | Record<string, unknown> | null | undefined;
+
 function getQdrantClient(): QdrantClient {
 	const url = process.env.QDRANT_URL;
 	if (!url) {
@@ -41,7 +43,7 @@ export async function GET(): Promise<NextResponse<DocumentsResponse>> {
 	try {
 		const qdrant = getQdrantClient();
 		const docs = new Map<string, { chunkCount: number; uploadedAt?: string }>();
-		let offset: unknown = undefined;
+		let offset: QdrantOffset = undefined;
 		let totalChunks = 0;
 
 		// Scroll all points and aggregate by file name.
@@ -53,7 +55,7 @@ export async function GET(): Promise<NextResponse<DocumentsResponse>> {
 				with_vector: false,
 			})) as {
 				points: Array<{ id: unknown; payload?: QdrantPayload }>;
-				next_page_offset?: unknown;
+				next_page_offset?: QdrantOffset;
 			};
 
 			const points = Array.isArray(result.points) ? result.points : [];
