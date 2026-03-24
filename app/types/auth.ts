@@ -8,9 +8,10 @@ export interface LoginRequest {
 }
 
 export interface LoginResponse {
-  success: boolean;
-  message?: string;
-  error?: string;
+	success: boolean;
+	message?: string;
+	error?: string;
+	user?: User;
 }
 
 export interface User {

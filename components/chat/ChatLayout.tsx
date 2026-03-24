@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import type { User } from "@/app/types/auth";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
 
@@ -12,6 +13,8 @@ interface ChatLayoutProps {
 	onNewChat?: () => void;
 	onTopicSelect?: (topic: string) => void;
 	recentChats?: string[];
+	user?: User | null;
+	onLogout?: () => void;
 }
 
 export default function ChatLayout({
@@ -20,19 +23,26 @@ export default function ChatLayout({
 	onNewChat,
 	onTopicSelect,
 	recentChats = [],
+	user,
+	onLogout,
 }: ChatLayoutProps) {
 	const [mobileOpen, setMobileOpen] = useState(false);
 	const [libraryOpen, setLibraryOpen] = useState(false);
 
 	return (
 		<div className="h-screen bg-brand-bg-light">
-			<Header onMenuClick={() => setMobileOpen(true)} onNewChat={onNewChat} />
+			<Header
+				user={user}
+				onMenuClick={() => setMobileOpen(true)}
+				onNewChat={onNewChat}
+			/>
 			<Sidebar
 				mobileOpen={mobileOpen}
 				onCloseMobile={() => setMobileOpen(false)}
 				onNewChat={onNewChat}
 				onTopicSelect={onTopicSelect}
 				recentChats={recentChats}
+				onLogout={onLogout}
 			/>
 			<main className="pt-14 md:pt-16 h-full lg:pl-[260px] md:pl-16 flex min-h-0">
 				<div className="flex-1 min-w-0 min-h-0 flex flex-col">{children}</div>

@@ -21,19 +21,30 @@ export default function DocumentsRail({
 	const fetchDocuments = useCallback(async () => {
 		setLoading(true);
 		setError(null);
-		try {
-			const response = await fetch("/api/documents", { cache: "no-store" });
-			const data = (await response.json()) as DocumentsResponse;
-			if (!response.ok || !data.success) {
-				throw new Error("error" in data ? data.error : "Failed to load documents");
+		const maxAttempts = 4;
+		let lastMessage = "Failed to load documents";
+		for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+			try {
+				const response = await fetch("/api/documents", { cache: "no-store" });
+				const data = (await response.json()) as DocumentsResponse;
+				if (!response.ok || !data.success) {
+					throw new Error("error" in data ? data.error : "Failed to load documents");
+				}
+				setDocuments(data.documents);
+				setTotalChunks(data.totalChunks);
+				setLoading(false);
+				return;
+			} catch (e) {
+				lastMessage = e instanceof Error ? e.message : "Failed to load";
+				if (attempt < maxAttempts) {
+					await new Promise((r) =>
+						setTimeout(r, Math.min(400 * 2 ** (attempt - 1), 2000)),
+					);
+				}
 			}
-			setDocuments(data.documents);
-			setTotalChunks(data.totalChunks);
-		} catch (e) {
-			setError(e instanceof Error ? e.message : "Failed to load");
-		} finally {
-			setLoading(false);
 		}
+		setError(lastMessage);
+		setLoading(false);
 	}, []);
 
 	useEffect(() => {

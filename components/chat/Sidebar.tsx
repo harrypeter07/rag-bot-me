@@ -16,6 +16,7 @@ interface SidebarProps {
 	onNewChat?: () => void;
 	onTopicSelect?: (topic: string) => void;
 	recentChats: string[];
+	onLogout?: () => void;
 }
 
 export default function Sidebar({
@@ -24,6 +25,7 @@ export default function Sidebar({
 	onNewChat,
 	onTopicSelect,
 	recentChats,
+	onLogout,
 }: SidebarProps) {
 	return (
 		<>
@@ -104,9 +106,22 @@ export default function Sidebar({
 				</div>
 				</div>
 
-				<div className="shrink-0 border-t border-[#3D3D3D] p-4 bg-[#141414]">
-					<p className="text-[11px] text-[#B0B0B0]">Powered by Bridgestone AI</p>
-					<p className="text-[10px] text-[#8A8A8A] mt-1">Data updated: 2025</p>
+				<div className="shrink-0 border-t border-[#3D3D3D] p-3 bg-[#141414] space-y-2">
+					{onLogout && (
+						<button
+							type="button"
+							onClick={onLogout}
+							className="w-full h-10 rounded-btn border border-[#555] bg-[#252525] hover:bg-[#333] text-[#E8E8E8] text-[13px] font-semibold flex items-center justify-center gap-2 transition-colors"
+						>
+							<span aria-hidden>⎋</span>
+							<span className="md:hidden lg:inline">Log out</span>
+							<span className="hidden md:inline lg:hidden text-xs">Out</span>
+						</button>
+					)}
+					<div className="pt-1">
+						<p className="text-[11px] text-[#B0B0B0]">Powered by Bridgestone AI</p>
+						<p className="text-[10px] text-[#8A8A8A] mt-1">Data updated: 2025</p>
+					</div>
 				</div>
 			</aside>
 		</>

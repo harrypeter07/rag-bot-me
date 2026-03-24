@@ -3,11 +3,13 @@ export const runtime = "nodejs";
 import { NextRequest, NextResponse } from "next/server";
 import type { LoginRequest, LoginResponse } from "@/app/types/auth";
 
-// Hardcoded credentials
-const VALID_EMAIL = "admin@company.com";
-const VALID_PASSWORD = "admin123";
-const AUTH_TOKEN_NAME = "auth-token";
-const AUTH_TOKEN_VALUE = "secret-auth-token-12345";
+import {
+	AUTH_TOKEN_NAME,
+	AUTH_TOKEN_VALUE,
+	USER_PROFILE_COOKIE,
+	VALID_CREDENTIALS,
+	getDisplayUserForEmail,
+} from "@/app/lib/auth-constants";
 
 export async function POST(
 	request: NextRequest,
@@ -25,23 +27,35 @@ export async function POST(
 		}
 
 		// Validate credentials
-		if (email === VALID_EMAIL && password === VALID_PASSWORD) {
-			// Create response with auth token in HTTP-only cookie
+		if (
+			email === VALID_CREDENTIALS.email &&
+			password === VALID_CREDENTIALS.password
+		) {
+			const user = getDisplayUserForEmail(email);
 			const response = NextResponse.json(
 				{
 					success: true,
 					message: "Login successful",
+					user,
 				},
 				{ status: 200 },
 			);
 
-			// Set HTTP-only cookie
-			response.cookies.set(AUTH_TOKEN_NAME, AUTH_TOKEN_VALUE, {
-				httpOnly: true,
+			const cookieOpts = {
 				secure: process.env.NODE_ENV === "production",
-				sameSite: "lax",
-				maxAge: 60 * 60 * 24 * 7, // 7 days
+				sameSite: "lax" as const,
+				maxAge: 60 * 60 * 24 * 7,
 				path: "/",
+			};
+
+			response.cookies.set(AUTH_TOKEN_NAME, AUTH_TOKEN_VALUE, {
+				...cookieOpts,
+				httpOnly: true,
+			});
+
+			response.cookies.set(USER_PROFILE_COOKIE, JSON.stringify(user), {
+				...cookieOpts,
+				httpOnly: false,
 			});
 
 			return response;

@@ -1,0 +1,35 @@
+export const runtime = "nodejs";
+
+import { NextRequest, NextResponse } from "next/server";
+import {
+	AUTH_TOKEN_NAME,
+	AUTH_TOKEN_VALUE,
+	USER_PROFILE_COOKIE,
+	VALID_CREDENTIALS,
+	getDisplayUserForEmail,
+} from "@/app/lib/auth-constants";
+import type { User } from "@/app/types/auth";
+
+type SessionBody = { authenticated: true; user: User } | { authenticated: false };
+
+export async function GET(request: NextRequest): Promise<NextResponse<SessionBody>> {
+	const token = request.cookies.get(AUTH_TOKEN_NAME)?.value;
+	if (token !== AUTH_TOKEN_VALUE) {
+		return NextResponse.json({ authenticated: false }, { status: 401 });
+	}
+
+	const raw = request.cookies.get(USER_PROFILE_COOKIE)?.value;
+	let user: User = getDisplayUserForEmail(VALID_CREDENTIALS.email);
+	if (raw) {
+		try {
+			const parsed = JSON.parse(raw) as Partial<User>;
+			if (typeof parsed.email === "string" && typeof parsed.name === "string") {
+				user = { email: parsed.email, name: parsed.name };
+			}
+		} catch {
+			// keep default
+		}
+	}
+
+	return NextResponse.json({ authenticated: true, user });
+}

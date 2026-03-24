@@ -1,13 +1,31 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import ChatLayout from "@/components/chat/ChatLayout";
 import ChatWindow, { type ChatMessage } from "@/components/chat/ChatWindow";
 import ChatInput from "@/components/chat/ChatInput";
 import DocumentsRail from "@/components/chat/DocumentsRail";
 import type { AskResponse } from "@/app/types/chat";
+import type { User } from "@/app/types/auth";
+
+/** Avoid mounting two document rails (and two file uploaders) on lg+ viewports. */
+function useIsDesktopLg() {
+	const [lg, setLg] = useState(false);
+	useLayoutEffect(() => {
+		const mq = window.matchMedia("(min-width: 1024px)");
+		const sync = () => setLg(mq.matches);
+		sync();
+		mq.addEventListener("change", sync);
+		return () => mq.removeEventListener("change", sync);
+	}, []);
+	return lg;
+}
 
 export default function DashboardPage() {
+	const router = useRouter();
+	const isDesktopLg = useIsDesktopLg();
+	const [user, setUser] = useState<User | null>(null);
 	const [messages, setMessages] = useState<ChatMessage[]>([]);
 	const [input, setInput] = useState("");
 	const [loading, setLoading] = useState(false);
@@ -21,6 +39,41 @@ export default function DashboardPage() {
 				.reverse(),
 		[messages],
 	);
+
+	useEffect(() => {
+		let cancelled = false;
+		void (async () => {
+			try {
+				const res = await fetch("/api/auth/session", { cache: "no-store" });
+				if (res.status === 401) {
+					router.replace("/login");
+					return;
+				}
+				const data = (await res.json()) as {
+					authenticated?: boolean;
+					user?: User;
+				};
+				if (!cancelled && data.authenticated && data.user) {
+					setUser(data.user);
+				}
+			} catch {
+				// ignore
+			}
+		})();
+		return () => {
+			cancelled = true;
+		};
+	}, [router]);
+
+	const handleLogout = async () => {
+		try {
+			await fetch("/api/auth/logout", { method: "POST" });
+		} finally {
+			setUser(null);
+			router.push("/login");
+			router.refresh();
+		}
+	};
 
 	const handleSend = async () => {
 		const question = input.trim();
@@ -88,6 +141,8 @@ export default function DashboardPage() {
 			recentChats={recentChats}
 			onNewChat={() => setMessages([])}
 			onTopicSelect={(topic) => setInput(`Tell me about ${topic}`)}
+			user={user}
+			onLogout={handleLogout}
 		>
 			<div className="h-full flex flex-col min-h-0">
 				<ChatWindow
@@ -107,7 +162,7 @@ export default function DashboardPage() {
 						<span>Upload &amp; indexed documents</span>
 						<span className="text-brand-gray-mid text-xs">▼</span>
 					</summary>
-					<DocumentsRail variant="embedded" />
+					{!isDesktopLg ? <DocumentsRail variant="embedded" /> : null}
 				</details>
 			</div>
 		</ChatLayout>

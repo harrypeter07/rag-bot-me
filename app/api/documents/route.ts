@@ -19,6 +19,54 @@ type QdrantPayload = {
 
 type QdrantOffset = string | number | Record<string, unknown> | null | undefined;
 
+function getErrorMessage(error: unknown): string {
+	if (error instanceof Error) return error.message;
+	return String(error);
+}
+
+function isTransientQdrantError(error: unknown): boolean {
+	const message = getErrorMessage(error).toLowerCase();
+	const causeCode =
+		typeof error === "object" &&
+		error !== null &&
+		"cause" in error &&
+		error.cause &&
+		typeof error.cause === "object" &&
+		"code" in error.cause &&
+		typeof error.cause.code === "string"
+			? error.cause.code.toLowerCase()
+			: "";
+
+	return (
+		message.includes("fetch failed") ||
+		message.includes("econnreset") ||
+		message.includes("etimedout") ||
+		message.includes("enotfound") ||
+		message.includes("socket") ||
+		causeCode === "enotfound" ||
+		causeCode === "econnreset"
+	);
+}
+
+async function withQdrantRetry<T>(operation: () => Promise<T>): Promise<T> {
+	const maxAttempts = 4;
+	let lastError: unknown;
+	for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+		try {
+			return await operation();
+		} catch (error) {
+			lastError = error;
+			if (attempt === maxAttempts || !isTransientQdrantError(error)) {
+				throw error;
+			}
+			await new Promise((resolve) =>
+				setTimeout(resolve, Math.min(350 * 2 ** (attempt - 1), 2500)),
+			);
+		}
+	}
+	throw lastError;
+}
+
 function getQdrantClient(): QdrantClient {
 	const url = process.env.QDRANT_URL;
 	if (!url) {
@@ -48,12 +96,14 @@ export async function GET(): Promise<NextResponse<DocumentsResponse>> {
 
 		// Scroll all points and aggregate by file name.
 		for (;;) {
-			const result = (await qdrant.scroll(COLLECTION_NAME, {
-				limit: 256,
-				offset,
-				with_payload: true,
-				with_vector: false,
-			})) as {
+			const result = (await withQdrantRetry(() =>
+				qdrant.scroll(COLLECTION_NAME, {
+					limit: 256,
+					offset,
+					with_payload: true,
+					with_vector: false,
+				}),
+			)) as {
 				points: Array<{ id: unknown; payload?: QdrantPayload }>;
 				next_page_offset?: QdrantOffset;
 			};

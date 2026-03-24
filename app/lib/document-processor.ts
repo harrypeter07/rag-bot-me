@@ -3,17 +3,34 @@
  * Handles PDF/DOCX extraction and text chunking
  */
 
+import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 const CHUNK_SIZE = 500;
 const CHUNK_OVERLAP = 100;
 
+/**
+ * Worker must be the pdfjs-dist nested under `pdf-parse` (e.g. 5.4.296). Do not use
+ * `require.resolve` here — it can walk up to a hoisted 5.5.x. See `serverExternalPackages`
+ * in next.config.ts so the main pdf.js API is not rebundled to another version.
+ */
 function resolvePdfWorkerSrc(): string {
 	const workerPath = path.join(
 		process.cwd(),
-		"node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs",
+		"node_modules",
+		"pdf-parse",
+		"node_modules",
+		"pdfjs-dist",
+		"legacy",
+		"build",
+		"pdf.worker.mjs",
 	);
+	if (!fs.existsSync(workerPath)) {
+		throw new Error(
+			`PDF worker missing at ${workerPath}. Run npm install (expect pdfjs-dist under pdf-parse).`,
+		);
+	}
 	return pathToFileURL(workerPath).href;
 }
 
