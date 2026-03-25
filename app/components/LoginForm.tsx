@@ -64,7 +64,7 @@ export default function LoginForm() {
 					autoComplete="email"
 					value={email}
 					onChange={(e) => setEmail(e.target.value)}
-					placeholder="admin@company.com"
+					placeholder="you@company.com"
 					className="w-full px-4 py-3 rounded-xl border border-[#E8E8E8] bg-white text-[15px] text-[#1A1A1A] placeholder:text-zinc-400 outline-none transition-shadow focus:border-[#E31837] focus:ring-[3px] focus:ring-[rgba(227,24,55,0.12)]"
 					required
 					disabled={loading}
@@ -118,13 +118,11 @@ export default function LoginForm() {
 			</button>
 
 			<div className="mt-4 p-4 rounded-xl border border-[#E8E8E8] bg-[#FAFAFA]">
-				<p className="text-[12px] font-semibold text-[#1A1A1A] mb-2">Demo access</p>
-				<p className="text-[12px] text-[#6B6B6B]">
-					Email:{" "}
-					<span className="font-mono text-[#1A1A1A]">admin@company.com</span>
+				<p className="text-[12px] font-semibold text-[#1A1A1A] mb-2">
+				Demo info
 				</p>
-				<p className="text-[12px] text-[#6B6B6B] mt-1">
-					Password: <span className="font-mono text-[#1A1A1A]">admin123</span>
+				<p className="text-[12px] text-[#6B6B6B] leading-relaxed">
+					Admin and user credentials are hardcoded in the server for now.
 				</p>
 			</div>
 		</form>

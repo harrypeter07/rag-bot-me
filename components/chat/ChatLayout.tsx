@@ -4,48 +4,33 @@
 import { useState } from "react";
 import type { User } from "@/app/types/auth";
 import Header from "./Header";
-import Sidebar from "./Sidebar";
+import LogoutDock from "./LogoutDock";
 
 interface ChatLayoutProps {
 	children: React.ReactNode;
 	/** Optional right column (e.g. document upload & library). */
-	rightPanel?: React.ReactNode;
+	rightPanel?: React.ReactNode | null;
 	onNewChat?: () => void;
-	onTopicSelect?: (topic: string) => void;
-	recentChats?: string[];
 	user?: User | null;
-	onLogout?: () => void;
+	onLogout?: () => Promise<void> | void;
 }
 
 export default function ChatLayout({
 	children,
 	rightPanel,
 	onNewChat,
-	onTopicSelect,
-	recentChats = [],
 	user,
 	onLogout,
 }: ChatLayoutProps) {
-	const [mobileOpen, setMobileOpen] = useState(false);
 	const [libraryOpen, setLibraryOpen] = useState(false);
 
 	return (
 		<div className="h-screen bg-brand-bg-light">
-			<Header
-				user={user}
-				onMenuClick={() => setMobileOpen(true)}
-				onNewChat={onNewChat}
-			/>
-			<Sidebar
-				mobileOpen={mobileOpen}
-				onCloseMobile={() => setMobileOpen(false)}
-				onNewChat={onNewChat}
-				onTopicSelect={onTopicSelect}
-				recentChats={recentChats}
-				onLogout={onLogout}
-			/>
-			<main className="pt-14 md:pt-16 h-full lg:pl-[260px] md:pl-16 flex min-h-0">
+			<Header user={user} onNewChat={onNewChat} />
+
+			<main className="pt-14 md:pt-16 h-full flex min-h-0">
 				<div className="flex-1 min-w-0 min-h-0 flex flex-col">{children}</div>
+
 				{rightPanel ? (
 					<div className="hidden lg:flex h-[calc(100vh-3.5rem)] md:h-[calc(100vh-4rem)] shrink-0 items-stretch border-l border-brand-border bg-[#FAFAFA]">
 						<button
@@ -63,6 +48,7 @@ export default function ChatLayout({
 								{libraryOpen ? "Hide" : "Docs"}
 							</span>
 						</button>
+
 						<div
 							id="documents-library-panel"
 							className={`overflow-hidden transition-[width] duration-200 ease-out bg-brand-white ${
@@ -76,6 +62,8 @@ export default function ChatLayout({
 					</div>
 				) : null}
 			</main>
+
+			<LogoutDock onLogout={onLogout} />
 		</div>
 	);
 }

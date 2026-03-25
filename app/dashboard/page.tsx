@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import ChatLayout from "@/components/chat/ChatLayout";
 import ChatWindow, { type ChatMessage } from "@/components/chat/ChatWindow";
@@ -30,15 +30,6 @@ export default function DashboardPage() {
 	const [input, setInput] = useState("");
 	const [loading, setLoading] = useState(false);
 	const [assistantTyping, setAssistantTyping] = useState(false);
-
-	const recentChats = useMemo(
-		() =>
-			messages
-				.filter((m) => m.role === "user")
-				.map((m) => m.content)
-				.reverse(),
-		[messages],
-	);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -137,12 +128,10 @@ export default function DashboardPage() {
 
 	return (
 		<ChatLayout
-			rightPanel={<DocumentsRail />}
-			recentChats={recentChats}
 			onNewChat={() => setMessages([])}
-			onTopicSelect={(topic) => setInput(`Tell me about ${topic}`)}
 			user={user}
 			onLogout={handleLogout}
+			rightPanel={user?.role === "admin" ? <DocumentsRail /> : null}
 		>
 			<div className="h-full flex flex-col min-h-0">
 				<ChatWindow
@@ -157,13 +146,15 @@ export default function DashboardPage() {
 					onSubmit={() => void handleSend()}
 					disabled={loading || assistantTyping}
 				/>
-				<details className="lg:hidden shrink-0 border-t border-brand-border bg-brand-white rounded-none">
-					<summary className="px-4 py-3 text-sm font-semibold text-brand-black cursor-pointer list-none flex items-center justify-between">
-						<span>Upload &amp; indexed documents</span>
-						<span className="text-brand-gray-mid text-xs">▼</span>
-					</summary>
-					{!isDesktopLg ? <DocumentsRail variant="embedded" /> : null}
-				</details>
+				{user?.role === "admin" && !isDesktopLg ? (
+					<details className="lg:hidden shrink-0 border-t border-brand-border bg-brand-white rounded-none">
+						<summary className="px-4 py-3 text-sm font-semibold text-brand-black cursor-pointer list-none flex items-center justify-between">
+							<span>Upload &amp; indexed documents</span>
+							<span className="text-brand-gray-mid text-xs">▼</span>
+						</summary>
+						<DocumentsRail variant="embedded" />
+					</details>
+				) : null}
 			</div>
 		</ChatLayout>
 	);
