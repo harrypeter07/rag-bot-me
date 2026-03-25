@@ -7,8 +7,7 @@ import {
 	AUTH_TOKEN_NAME,
 	AUTH_TOKEN_VALUE,
 	USER_PROFILE_COOKIE,
-	VALID_CREDENTIALS,
-	getDisplayUserForEmail,
+	getUserForCredentials,
 } from "@/app/lib/auth-constants";
 
 export async function POST(
@@ -27,11 +26,8 @@ export async function POST(
 		}
 
 		// Validate credentials
-		if (
-			email === VALID_CREDENTIALS.email &&
-			password === VALID_CREDENTIALS.password
-		) {
-			const user = getDisplayUserForEmail(email);
+		const user = getUserForCredentials(email, password);
+		if (user) {
 			const response = NextResponse.json(
 				{
 					success: true,

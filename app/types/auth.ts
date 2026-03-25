@@ -15,8 +15,9 @@ export interface LoginResponse {
 }
 
 export interface User {
-  email: string;
-  name: string;
+	email: string;
+	name: string;
+	role: "admin" | "user";
 }
 
 export interface AuthContext {

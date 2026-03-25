@@ -5,8 +5,7 @@ import {
 	AUTH_TOKEN_NAME,
 	AUTH_TOKEN_VALUE,
 	USER_PROFILE_COOKIE,
-	VALID_CREDENTIALS,
-	getDisplayUserForEmail,
+	getDefaultAdminUser,
 } from "@/app/lib/auth-constants";
 import type { User } from "@/app/types/auth";
 
@@ -19,12 +18,16 @@ export async function GET(request: NextRequest): Promise<NextResponse<SessionBod
 	}
 
 	const raw = request.cookies.get(USER_PROFILE_COOKIE)?.value;
-	let user: User = getDisplayUserForEmail(VALID_CREDENTIALS.email);
+	let user: User = getDefaultAdminUser();
 	if (raw) {
 		try {
 			const parsed = JSON.parse(raw) as Partial<User>;
-			if (typeof parsed.email === "string" && typeof parsed.name === "string") {
-				user = { email: parsed.email, name: parsed.name };
+			if (
+				typeof parsed.email === "string" &&
+				typeof parsed.name === "string" &&
+				(parsed.role === "admin" || parsed.role === "user")
+			) {
+				user = { email: parsed.email, name: parsed.name, role: parsed.role };
 			}
 		} catch {
 			// keep default
