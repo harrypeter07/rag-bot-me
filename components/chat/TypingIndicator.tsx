@@ -2,7 +2,7 @@
 export default function TypingIndicator() {
 	return (
 		<div className="flex items-start gap-2 animate-messageIn">
-			<div className="w-8 h-8 rounded-full bg-[#E31837] overflow-hidden grid place-items-center mt-1">
+			<div className="w-8 h-8 rounded-full bg-white border border-brand-border overflow-hidden grid place-items-center mt-1">
 				<img
 					src="/favicon.png"
 					alt="Bridgestone"
