@@ -35,6 +35,7 @@ export default function ChatWindow({
 	const [typingMessageId, setTypingMessageId] = useState<string | null>(null);
 	const [typedCharCount, setTypedCharCount] = useState<Record<string, number>>({});
 	const prevMessageCountRef = useRef(0);
+	const endRef = useRef<HTMLDivElement | null>(null);
 
 	// Start typewriter when a new bot message is appended
 	useEffect(() => {
@@ -62,6 +63,14 @@ export default function ChatWindow({
 	useEffect(() => {
 		onAssistantTypingChange?.(typingMessageId !== null);
 	}, [typingMessageId, onAssistantTypingChange]);
+
+	// Auto-scroll to the latest message when a new message arrives.
+	useEffect(() => {
+		if (messages.length === 0) return;
+		queueMicrotask(() => {
+			endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+		});
+	}, [messages.length, loading]);
 
 	useEffect(() => {
 		if (!typingMessageId) return;
@@ -98,7 +107,7 @@ export default function ChatWindow({
 	};
 
 	return (
-		<div className="h-full overflow-y-auto chat-scrollbar px-3 md:px-6 pb-32 text-brand-black">
+		<div className="flex-1 min-h-0 overflow-y-auto chat-scrollbar px-3 md:px-6 pb-32 text-brand-black">
 			<div className="max-w-[780px] mx-auto pt-8 md:pt-10">
 				{empty ? (
 					<div className="min-h-[60vh] grid place-items-center text-center">
@@ -138,6 +147,7 @@ export default function ChatWindow({
 						{loading && <TypingIndicator />}
 					</div>
 				)}
+				<div ref={endRef} />
 			</div>
 		</div>
 	);
