@@ -18,18 +18,19 @@ function initials(name: string): string {
 
 export default function Header({ onNewChat, user }: HeaderProps) {
 	return (
-		<header className="fixed top-0 inset-x-0 z-50 h-14 md:h-16 bg-brand-white border-b border-brand-border shadow-[0_1px_0_#E8E8E8]">
+		<header className="fixed top-0 inset-x-0 z-50 h-14 md:h-16 bg-[#E31837] border-b border-[#B8122B] shadow-[0_1px_0_rgba(0,0,0,0.05)]">
 			<div className="h-full px-3 md:px-6 flex items-center justify-between gap-2 min-w-0">
 				<div className="flex items-center gap-3 min-w-0 flex-1">
-					<img
-						src="/logoimg.svg"
-						alt="Bridgestone"
-						className="h-7 w-auto"
-						draggable={false}
-					/>
-					<span className="w-px h-5 bg-brand-border hidden sm:block shrink-0" />
-					<span className="text-xs text-[#6B6B6B] font-medium hidden sm:block truncate">
-						AI Assistant
+					<div className="bg-white rounded-md px-3 py-1 flex items-center shadow-sm">
+						<img
+							src="/logoimg.svg"
+							alt="Bridgestone"
+							className="h-6 w-auto"
+							draggable={false}
+						/>
+					</div>
+					<span className="text-xs text-white/90 font-medium hidden sm:block truncate">
+						Policy Assistant
 					</span>
 				</div>
 
@@ -40,11 +41,11 @@ export default function Header({ onNewChat, user }: HeaderProps) {
 					</span>
 
 					<div
-						className="flex items-center gap-2 min-w-0 max-w-[min(40vw,220px)] md:max-w-[260px] rounded-lg border border-[#E8E8E8] bg-[#FAFAFA] pl-1 pr-2 py-1"
+						className="flex items-center gap-2 min-w-0 max-w-[min(40vw,220px)] md:max-w-[260px] rounded-lg border border-white/30 bg-white/95 pl-1 pr-2 py-1"
 						title={user ? `${user.name} · ${user.email}` : "Account"}
 					>
 						<div
-							className="h-11 w-11 shrink-0 rounded-lg bg-[#E31837] text-white text-xs font-bold grid place-items-center shadow-sm"
+							className="h-11 w-11 shrink-0 rounded-lg bg-[#E31837] text-white text-xs font-bold grid place-items-center shadow-sm border border-white/10"
 							aria-hidden
 						>
 							{initials(user?.name ?? "AI")}
@@ -62,7 +63,7 @@ export default function Header({ onNewChat, user }: HeaderProps) {
 					<button
 						type="button"
 						onClick={onNewChat}
-						className="shrink-0 flex h-10 w-10 items-center justify-center rounded-lg border-2 border-[#E31837] bg-white text-[#E31837] shadow-sm hover:bg-[#FFF0F2] hover:text-[#B8122B] transition-colors duration-150"
+						className="shrink-0 flex h-10 w-10 items-center justify-center rounded-lg border-2 border-white/50 bg-white text-[#B8122B] shadow-sm hover:bg-[#FFF0F2] hover:text-[#B8122B] transition-colors duration-150"
 						aria-label="New chat"
 						title="New chat"
 					>

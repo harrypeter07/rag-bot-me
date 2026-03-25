@@ -144,8 +144,13 @@ export default function MessageBubble({
 	return (
 		<div className={isBot ? "flex items-start gap-2" : "flex justify-end"}>
 			{isBot && (
-				<div className="w-8 h-8 shrink-0 rounded-full bg-[#E31837] text-white text-[13px] font-extrabold grid place-items-center mt-1 shadow-sm">
-					B
+				<div className="w-8 h-8 shrink-0 rounded-full bg-[#E31837] overflow-hidden grid place-items-center mt-1 shadow-sm">
+					<img
+						src="/favicon.png"
+						alt="Bridgestone"
+						className="w-5 h-5 object-contain"
+						draggable={false}
+					/>
 				</div>
 			)}
 			<div

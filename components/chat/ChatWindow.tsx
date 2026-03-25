@@ -112,13 +112,18 @@ export default function ChatWindow({
 				{empty ? (
 					<div className="min-h-[60vh] grid place-items-center text-center">
 						<div>
-							<div className="text-brand-red text-5xl font-extrabold mb-4">B</div>
-							<h2 className="text-[22px] font-bold text-brand-black">
-								How can I assist you today?
+							<img
+								src="/logoimg.svg"
+								alt="Bridgestone"
+								className="h-12 w-auto mx-auto mb-4"
+								draggable={false}
+							/>
+							<h2 className="text-[22px] font-extrabold text-brand-black">
+								How can we help you today?
 							</h2>
 							<p className="mt-2 text-sm text-brand-gray-mid max-w-[420px] mx-auto">
-								Ask about Bridgestone policies such as warranty, roadside assistance,
-								replacement eligibility, and document requirements.
+								Ask anything about Bridgestone policies, leave rules, reimbursements,
+								WFH guidelines, and safety protocols.
 							</p>
 							<div className="mt-6">
 								<SuggestedChips variant="welcome" onSelect={onSuggestionSelect} />

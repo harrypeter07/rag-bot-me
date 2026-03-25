@@ -2,12 +2,10 @@
 "use client";
 
 const SUGGESTIONS = [
-	"What is Bridgestone's warranty policy?",
-	"How do I raise a warranty claim?",
-	"What is the roadside assistance policy?",
-	"What are the eligibility rules for tyre replacement?",
-	"Which documents are required for a claim?",
-	"How does tyre care and maintenance guidance work?",
+	"What is the annual leave policy?",
+	"How do I claim reimbursements?",
+	"What are the WFH guidelines?",
+	"Explain the safety protocols",
 ];
 
 interface SuggestedChipsProps {
