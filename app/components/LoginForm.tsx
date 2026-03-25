@@ -64,7 +64,7 @@ export default function LoginForm() {
 					autoComplete="email"
 					value={email}
 					onChange={(e) => setEmail(e.target.value)}
-					placeholder="you@company.com"
+					placeholder="your company mail"
 					className="w-full px-4 py-3 rounded-xl border border-[#E8E8E8] bg-white text-[15px] text-[#1A1A1A] placeholder:text-zinc-400 outline-none transition-shadow focus:border-[#E31837] focus:ring-[3px] focus:ring-[rgba(227,24,55,0.12)]"
 					required
 					disabled={loading}
