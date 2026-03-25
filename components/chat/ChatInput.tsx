@@ -39,7 +39,7 @@ export default function ChatInput({
 							ref={ref}
 							value={value}
 							onChange={(e) => onChange(e.target.value.slice(0, maxChars))}
-							placeholder="Ask about Bridgestone tyres, products, or services..."
+							placeholder="Ask about Bridgestone policies: warranty, roadside assistance, claims, documents…"
 							className="flex-1 min-w-0 min-h-[52px] max-h-40 resize-none bg-transparent outline-none border-none py-2.5 pr-1 text-[15px] leading-6 placeholder:text-zinc-400 text-[#1A1A1A]"
 							onKeyDown={(e) => {
 								if (e.key === "Enter" && !e.shiftKey) {

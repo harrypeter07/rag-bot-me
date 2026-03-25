@@ -117,14 +117,6 @@ export default function LoginForm() {
 				{loading ? "Signing in…" : "Sign in"}
 			</button>
 
-			<div className="mt-4 p-4 rounded-xl border border-[#E8E8E8] bg-[#FAFAFA]">
-				<p className="text-[12px] font-semibold text-[#1A1A1A] mb-2">
-				Demo info
-				</p>
-				<p className="text-[12px] text-[#6B6B6B] leading-relaxed">
-					Admin and user credentials are hardcoded in the server for now.
-				</p>
-			</div>
 		</form>
 	);
 }

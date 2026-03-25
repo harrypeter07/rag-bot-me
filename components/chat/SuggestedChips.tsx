@@ -2,12 +2,12 @@
 "use client";
 
 const SUGGESTIONS = [
-	"What are the best tyres for my SUV?",
-	"How do I check tyre pressure?",
-	"Find a Bridgestone dealer near me",
 	"What is Bridgestone's warranty policy?",
-	"Difference between tubeless and tube-type tyres",
-	"Best tyres for highway driving in India",
+	"How do I raise a warranty claim?",
+	"What is the roadside assistance policy?",
+	"What are the eligibility rules for tyre replacement?",
+	"Which documents are required for a claim?",
+	"How does tyre care and maintenance guidance work?",
 ];
 
 interface SuggestedChipsProps {

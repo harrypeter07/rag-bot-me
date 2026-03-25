@@ -108,8 +108,8 @@ export default function ChatWindow({
 								How can I assist you today?
 							</h2>
 							<p className="mt-2 text-sm text-brand-gray-mid max-w-[420px] mx-auto">
-								Ask me anything about Bridgestone tyres, products, dealers, or tyre
-								care.
+								Ask about Bridgestone policies such as warranty, roadside assistance,
+								replacement eligibility, and document requirements.
 							</p>
 							<div className="mt-6">
 								<SuggestedChips variant="welcome" onSelect={onSuggestionSelect} />

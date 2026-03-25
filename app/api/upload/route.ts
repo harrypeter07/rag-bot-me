@@ -9,6 +9,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { QdrantClient } from "@qdrant/js-client-rest";
 import { processDOCX, processPDF } from "@/app/lib/document-processor";
 import { getEmbeddingsBatch } from "@/app/lib/gemini";
+import {
+	AUTH_TOKEN_NAME,
+	AUTH_TOKEN_VALUE,
+	USER_PROFILE_COOKIE,
+} from "@/app/lib/auth-constants";
 import type {
 	UploadResponse,
 	UploadResponseSuccess,
@@ -18,6 +23,20 @@ import type {
 const COLLECTION_NAME = "company_documents";
 const BATCH_SIZE = 5; // Process embeddings in batches
 const MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024;
+
+function getRoleFromRequest(request: NextRequest): "admin" | "user" | null {
+	const token = request.cookies.get(AUTH_TOKEN_NAME)?.value;
+	if (token !== AUTH_TOKEN_VALUE) return null;
+	const raw = request.cookies.get(USER_PROFILE_COOKIE)?.value;
+	if (!raw) return null;
+	try {
+		const parsed = JSON.parse(raw) as Partial<{ role: "admin" | "user" }>;
+		if (parsed.role === "admin" || parsed.role === "user") return parsed.role;
+		return null;
+	} catch {
+		return null;
+	}
+}
 
 function getErrorMessage(error: unknown): string {
 	if (error instanceof Error) return error.message;
@@ -128,6 +147,14 @@ export async function POST(
 	request: NextRequest,
 ): Promise<NextResponse<UploadResponse>> {
 	try {
+		const role = getRoleFromRequest(request);
+		if (role !== "admin") {
+			return NextResponse.json<UploadResponseError>(
+				{ success: false, error: "Forbidden" },
+				{ status: 403 },
+			);
+		}
+
 		// Validate environment variables
 		if (!process.env.GEMINI_API_KEY) {
 			return NextResponse.json<UploadResponseError>(

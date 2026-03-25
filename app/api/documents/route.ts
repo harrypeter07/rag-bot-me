@@ -1,7 +1,12 @@
 export const runtime = "nodejs";
 
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { QdrantClient } from "@qdrant/js-client-rest";
+import {
+	AUTH_TOKEN_NAME,
+	AUTH_TOKEN_VALUE,
+	USER_PROFILE_COOKIE,
+} from "@/app/lib/auth-constants";
 import type {
 	DocumentsResponse,
 	DocumentsResponseError,
@@ -18,6 +23,22 @@ type QdrantPayload = {
 };
 
 type QdrantOffset = string | number | Record<string, unknown> | null | undefined;
+
+function getRoleFromRequest(request: NextRequest): "admin" | "user" | null {
+	const token = request.cookies.get(AUTH_TOKEN_NAME)?.value;
+	if (token !== AUTH_TOKEN_VALUE) return null;
+
+	const raw = request.cookies.get(USER_PROFILE_COOKIE)?.value;
+	if (!raw) return null;
+
+	try {
+		const parsed = JSON.parse(raw) as Partial<{ role: "admin" | "user" }>;
+		if (parsed.role === "admin" || parsed.role === "user") return parsed.role;
+		return null;
+	} catch {
+		return null;
+	}
+}
 
 function getErrorMessage(error: unknown): string {
 	if (error instanceof Error) return error.message;
@@ -87,8 +108,16 @@ function deriveUploadedAt(payload: QdrantPayload, id: unknown): string | undefin
 	return undefined;
 }
 
-export async function GET(): Promise<NextResponse<DocumentsResponse>> {
+export async function GET(request: NextRequest): Promise<NextResponse<DocumentsResponse>> {
 	try {
+		const role = getRoleFromRequest(request);
+		if (role !== "admin") {
+			return NextResponse.json<DocumentsResponseError>(
+				{ success: false, error: "Forbidden" },
+				{ status: 403 },
+			);
+		}
+
 		const qdrant = getQdrantClient();
 		const docs = new Map<string, { chunkCount: number; uploadedAt?: string }>();
 		let offset: QdrantOffset = undefined;

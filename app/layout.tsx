@@ -12,6 +12,9 @@ const inter = Inter({
 export const metadata: Metadata = {
 	title: "Bridgestone AI Assistant",
 	description: "Enterprise RAG assistant for Bridgestone India",
+	icons: {
+		icon: "/favicon.png",
+	},
 };
 
 export default function RootLayout({
