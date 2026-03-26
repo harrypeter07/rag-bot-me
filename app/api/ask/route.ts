@@ -287,11 +287,11 @@ Respond as a friendly assistant. Since this is casual conversation, do not menti
 			const errorMessage = getErrorMessage(error);
 			console.error("Qdrant search error:", errorMessage);
 
-			// Return a helpful error if Qdrant is unavailable or collection missing
+			// Do not expose infrastructure details to end users.
 			return NextResponse.json<AskResponseError>(
 				{
 					success: false,
-					error: `Qdrant error: ${errorMessage}. Please ensure the database is running and the collection is created.`,
+					error: "An error occurred while searching policy documents. Please retry.",
 				},
 				{ status: 500 },
 			);

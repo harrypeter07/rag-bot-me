@@ -149,18 +149,14 @@ export async function getEmbeddingsBatch(
 
 	for (let i = 0; i < texts.length; i += batchSize) {
 		const batch = texts.slice(i, i + batchSize);
-
-		const batchResults: number[][] = [];
-		for (const text of batch) {
-			const embedding = await getEmbedding(text);
-			batchResults.push(embedding);
-		}
+		// Parallelize within each batch for faster small/medium uploads.
+		const batchResults = await Promise.all(batch.map((text) => getEmbedding(text)));
 
 		results.push(...batchResults);
 
-		// Small delay to avoid rate limits
+		// Small pacing delay to avoid rate limits on large uploads.
 		if (i + batchSize < texts.length) {
-			await new Promise((resolve) => setTimeout(resolve, 200));
+			await new Promise((resolve) => setTimeout(resolve, 80));
 		}
 	}
 

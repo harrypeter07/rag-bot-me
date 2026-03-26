@@ -21,7 +21,7 @@ import type {
 } from "@/app/types/chat";
 
 const COLLECTION_NAME = "company_documents";
-const BATCH_SIZE = 5; // Process embeddings in batches
+const BATCH_SIZE = 8; // Faster for small/medium documents
 const MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024;
 
 function getRoleFromRequest(request: NextRequest): "admin" | "user" | null {
@@ -276,10 +276,11 @@ export async function POST(
 		} catch (error) {
 			const errorMessage =
 				error instanceof Error ? error.message : String(error);
+			console.error("Embedding generation error:", errorMessage);
 			return NextResponse.json<UploadResponseError>(
 				{
 					success: false,
-					error: `Failed to generate embeddings: ${errorMessage}`,
+					error: "An error occurred while generating embeddings. Please retry.",
 				},
 				{ status: 500 },
 			);
@@ -297,10 +298,11 @@ export async function POST(
 		} catch (error) {
 			const errorMessage =
 				error instanceof Error ? error.message : String(error);
+			console.error("Qdrant initialization error:", errorMessage);
 			return NextResponse.json<UploadResponseError>(
 				{
 					success: false,
-					error: `Qdrant error: ${errorMessage}`,
+					error: "An error occurred while indexing your document. Please retry.",
 				},
 				{ status: 500 },
 			);
@@ -341,10 +343,11 @@ export async function POST(
 		} catch (error) {
 			const errorMessage =
 				error instanceof Error ? error.message : String(error);
+			console.error("Qdrant upload error:", errorMessage);
 			return NextResponse.json<UploadResponseError>(
 				{
 					success: false,
-					error: `Failed to upload to Qdrant: ${errorMessage}`,
+					error: "An error occurred while indexing your document. Please retry.",
 				},
 				{ status: 500 },
 			);

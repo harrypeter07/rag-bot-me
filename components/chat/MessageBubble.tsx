@@ -13,6 +13,7 @@ interface MessageBubbleProps {
 	timestamp: number;
 	sources?: SourcePanelItem[];
 	onCopy?: (text: string) => void;
+	onRetry?: () => void;
 }
 
 const BULLET_RING = [
@@ -108,6 +109,7 @@ export default function MessageBubble({
 	timestamp,
 	sources = [],
 	onCopy,
+	onRetry,
 }: MessageBubbleProps) {
 	const [copied, setCopied] = useState(false);
 	const [vote, setVote] = useState<"up" | "down" | null>(null);
@@ -229,6 +231,15 @@ export default function MessageBubble({
 									<span className="text-xs font-medium text-emerald-700" role="status">
 										Copied to clipboard
 									</span>
+								)}
+								{onRetry && (
+									<button
+										type="button"
+										onClick={onRetry}
+										className="h-8 px-3 rounded-md text-xs font-semibold bg-[#E31837] text-white hover:bg-[#B8122B] transition-colors"
+									>
+										Retry
+									</button>
 								)}
 							</div>
 							{feedback && (

@@ -66,8 +66,8 @@ export default function DashboardPage() {
 		}
 	};
 
-	const handleSend = async () => {
-		const question = input.trim();
+	const submitQuestion = async (rawQuestion: string) => {
+		const question = rawQuestion.trim();
 		if (!question || loading) return;
 		setInput("");
 		const userMessage: ChatMessage = {
@@ -111,19 +111,28 @@ export default function DashboardPage() {
 			setMessages((prev) => [...prev, botMessage]);
 		} catch (error) {
 			const errText = error instanceof Error ? error.message : "Unexpected error";
+			const safeErr =
+				errText.toLowerCase().includes("qdrant") || errText.toLowerCase().includes("fetch")
+					? "An error occurred while searching policy documents. Please retry."
+					: errText;
 			setMessages((prev) => [
 				...prev,
 				{
 					id: `${Date.now()}-e`,
 					role: "bot",
-					content: `I ran into an issue: ${errText}`,
+					content: `I ran into an issue: ${safeErr}`,
 					timestamp: Date.now(),
 					sources: [],
+					retryQuestion: question,
 				},
 			]);
 		} finally {
 			setLoading(false);
 		}
+	};
+
+	const handleSend = async () => {
+		await submitQuestion(input);
 	};
 
 	return (
@@ -138,6 +147,7 @@ export default function DashboardPage() {
 					messages={messages}
 					loading={loading}
 					onSuggestionSelect={(q) => setInput(q)}
+					onRetryQuestion={(q) => void submitQuestion(q)}
 					onAssistantTypingChange={setAssistantTyping}
 				/>
 				<ChatInput

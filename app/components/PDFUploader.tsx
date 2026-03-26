@@ -150,6 +150,14 @@ export default function PDFUploader({ onUploadComplete }: PDFUploaderProps) {
 		}
 	};
 
+	const retryUpload = async () => {
+		if (!file || loading) return;
+		const fakeEvent = {
+			preventDefault: () => undefined,
+		} as React.FormEvent<HTMLFormElement>;
+		await handleUpload(fakeEvent);
+	};
+
 	return (
 		<div className="bg-white rounded-xl shadow-lg p-6 text-black min-w-0 max-w-full overflow-hidden relative">
 			<h3 className="text-xl font-bold text-gray-800 mb-4">Upload Document</h3>
@@ -231,6 +239,15 @@ export default function PDFUploader({ onUploadComplete }: PDFUploaderProps) {
 						<div className="bg-red-50 border border-red-200 text-red-900 rounded-lg px-3 py-2">
 							<p className="font-semibold">Upload failed</p>
 							<p className="mt-1 break-words">{error}</p>
+							{file && (
+								<button
+									type="button"
+									onClick={() => void retryUpload()}
+									className="mt-3 h-8 px-3 rounded-md text-xs font-semibold bg-[#E31837] text-white hover:bg-[#B8122B] transition-colors"
+								>
+									Retry
+								</button>
+							)}
 						</div>
 					)}
 					{message && (

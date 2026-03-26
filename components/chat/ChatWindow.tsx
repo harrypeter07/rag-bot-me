@@ -13,6 +13,7 @@ export interface ChatMessage {
 	content: string;
 	timestamp: number;
 	sources?: SourcePanelItem[];
+	retryQuestion?: string;
 }
 
 interface ChatWindowProps {
@@ -20,6 +21,7 @@ interface ChatWindowProps {
 	loading: boolean;
 	onSuggestionSelect: (value: string) => void;
 	onCopy?: (text: string) => void;
+	onRetryQuestion?: (question: string) => void;
 	/** Fired when the typewriter effect is animating the latest bot reply */
 	onAssistantTypingChange?: (typing: boolean) => void;
 }
@@ -29,6 +31,7 @@ export default function ChatWindow({
 	loading,
 	onSuggestionSelect,
 	onCopy,
+	onRetryQuestion,
 	onAssistantTypingChange,
 }: ChatWindowProps) {
 	const empty = messages.length === 0;
@@ -141,6 +144,11 @@ export default function ChatWindow({
 									timestamp={m.timestamp}
 									sources={m.sources ?? []}
 									onCopy={onCopy}
+									onRetry={
+										m.retryQuestion
+											? () => onRetryQuestion?.(m.retryQuestion as string)
+											: undefined
+									}
 								/>
 								{m.role === "bot" && idx === messages.length - 1 && !loading && (
 									<div className="mt-2 ml-10 max-sm:ml-0">
