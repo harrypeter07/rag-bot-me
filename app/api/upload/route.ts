@@ -91,6 +91,7 @@ function initializeQdrant(): QdrantClient {
 	return new QdrantClient({
 		url,
 		apiKey: process.env.QDRANT_API_KEY,
+		checkCompatibility: false,
 	});
 }
 
