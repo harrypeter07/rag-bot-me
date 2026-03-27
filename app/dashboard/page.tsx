@@ -30,6 +30,52 @@ export default function DashboardPage() {
 	const [input, setInput] = useState("");
 	const [loading, setLoading] = useState(false);
 	const [assistantTyping, setAssistantTyping] = useState(false);
+	const [memoryClearedNotice, setMemoryClearedNotice] = useState(false);
+	const MEMORY_KEY = "ragbot_user_memory_v1";
+
+	type SessionMemory = {
+		userName?: string;
+		lastUserQuestion?: string;
+		lastAssistantAnswer?: string;
+		recentTopic?: string;
+	};
+
+	const safeReadUserMemory = (): SessionMemory | undefined => {
+		try {
+			const raw = window.sessionStorage.getItem(MEMORY_KEY);
+			if (!raw) return undefined;
+			const parsed = JSON.parse(raw) as SessionMemory;
+			return parsed && typeof parsed === "object" ? parsed : undefined;
+		} catch {
+			return undefined;
+		}
+	};
+
+	const safeWriteSessionMemory = (patch: SessionMemory) => {
+		try {
+			const prev = safeReadUserMemory() ?? {};
+			const next = { ...prev, ...patch };
+			window.sessionStorage.setItem(
+				MEMORY_KEY,
+				JSON.stringify(next),
+			);
+		} catch {
+			// ignore
+		}
+	};
+
+	const extractUserNameFromText = (text: string): string | null => {
+		// Very small heuristic: "i am X", "i'm X", "my name is X"
+		const m = text
+			.trim()
+			.match(/\b(?:i am|i'm|im|my name is)\s+([A-Za-z][A-Za-z\s-]{0,40})/i);
+		if (!m) return null;
+		const cleaned = m[1].replace(/[^A-Za-z\s-]/g, "").trim();
+		if (!cleaned) return null;
+		// Keep it short (first 3 words max).
+		const parts = cleaned.split(/\s+/).filter(Boolean).slice(0, 3);
+		return parts.join(" ");
+	};
 
 	useEffect(() => {
 		let cancelled = false;
@@ -69,6 +115,28 @@ export default function DashboardPage() {
 	const submitQuestion = async (rawQuestion: string) => {
 		const question = rawQuestion.trim();
 		if (!question || loading) return;
+		// Minimal chat memory sent to the backend for follow-up retrieval.
+		const history = messages
+			.slice(-6)
+			.map((m) => ({
+				role: m.role === "bot" ? "assistant" : "user",
+				content: m.content,
+			}))
+			.filter((h) => h.content.trim().length > 0);
+
+		// Lightweight session memory for conversational continuity.
+		const existingMemory = safeReadUserMemory();
+		const extractedName = extractUserNameFromText(question);
+		const nextMemory: SessionMemory = {
+			...(existingMemory ?? {}),
+			lastUserQuestion: question,
+			...(extractedName ? { userName: extractedName } : {}),
+			// Keep a short topic hint; backend uses this for vague follow-ups like "more".
+			recentTopic:
+				question.length > 120 ? question.slice(0, 120).trim() : question,
+		};
+		safeWriteSessionMemory(nextMemory);
+
 		setInput("");
 		const userMessage: ChatMessage = {
 			id: `${Date.now()}-u`,
@@ -83,7 +151,7 @@ export default function DashboardPage() {
 			const response = await fetch("/api/ask", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ question }),
+				body: JSON.stringify({ question, history, memory: nextMemory }),
 			});
 			const data = (await response.json()) as AskResponse;
 			if (!response.ok || !data.success) {
@@ -109,6 +177,10 @@ export default function DashboardPage() {
 				}),
 			};
 			setMessages((prev) => [...prev, botMessage]);
+			safeWriteSessionMemory({
+				lastAssistantAnswer:
+					data.answer.length > 240 ? `${data.answer.slice(0, 240)}...` : data.answer,
+			});
 		} catch (error) {
 			const errText = error instanceof Error ? error.message : "Unexpected error";
 			const safeErr =
@@ -135,14 +207,31 @@ export default function DashboardPage() {
 		await submitQuestion(input);
 	};
 
+	const handleNewChat = () => {
+		// Clear both visible chat and lightweight user memory.
+		setMessages([]);
+		try {
+			window.sessionStorage.removeItem(MEMORY_KEY);
+		} catch {
+			// ignore
+		}
+		setMemoryClearedNotice(true);
+		window.setTimeout(() => setMemoryClearedNotice(false), 2200);
+	};
+
 	return (
 		<ChatLayout
-			onNewChat={() => setMessages([])}
+			onNewChat={handleNewChat}
 			user={user}
 			onLogout={handleLogout}
 			rightPanel={user?.role === "admin" ? <DocumentsRail /> : null}
 		>
 			<div className="h-full flex flex-col min-h-0">
+				{memoryClearedNotice ? (
+					<div className="fixed top-16 md:top-20 right-4 z-70 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 shadow-sm">
+						Memory cleared
+					</div>
+				) : null}
 				<ChatWindow
 					messages={messages}
 					loading={loading}

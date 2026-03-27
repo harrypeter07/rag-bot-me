@@ -21,6 +21,25 @@ export interface SourceChunk {
 
 export interface AskRequest {
 	question: string;
+	/**
+	 * Optional short chat history used to improve retrieval for follow-up questions.
+	 * Keep this minimal to reduce latency/cost.
+	 */
+	history?: Array<{
+		role: "user" | "assistant";
+		content: string;
+	}>;
+
+	/**
+	 * Lightweight user memory for non-document facts gathered during chat.
+	 * Stored client-side (sessionStorage) and cleared on "New chat".
+	 */
+	memory?: {
+		userName?: string;
+		lastUserQuestion?: string;
+		lastAssistantAnswer?: string;
+		recentTopic?: string;
+	};
 }
 
 export interface AskResponseSuccess {

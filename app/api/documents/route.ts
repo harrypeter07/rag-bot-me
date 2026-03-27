@@ -60,17 +60,23 @@ function isTransientQdrantError(error: unknown): boolean {
 
 	return (
 		message.includes("fetch failed") ||
+		message.includes("network error") ||
+		message.includes("socket") ||
+		message.includes("timeout") ||
 		message.includes("econnreset") ||
 		message.includes("etimedout") ||
 		message.includes("enotfound") ||
-		message.includes("socket") ||
+		message.includes("econnrefused") ||
+		message.includes("eai_again") ||
+		message.includes("ehostunreachable") ||
 		causeCode === "enotfound" ||
 		causeCode === "econnreset"
 	);
 }
 
 async function withQdrantRetry<T>(operation: () => Promise<T>): Promise<T> {
-	const maxAttempts = 4;
+	// initial try + exactly 1 retry
+	const maxAttempts = 2;
 	let lastError: unknown;
 	for (let attempt = 1; attempt <= maxAttempts; attempt++) {
 		try {
@@ -80,9 +86,7 @@ async function withQdrantRetry<T>(operation: () => Promise<T>): Promise<T> {
 			if (attempt === maxAttempts || !isTransientQdrantError(error)) {
 				throw error;
 			}
-			await new Promise((resolve) =>
-				setTimeout(resolve, Math.min(350 * 2 ** (attempt - 1), 2500)),
-			);
+			await new Promise((resolve) => setTimeout(resolve, 500));
 		}
 	}
 	throw lastError;
@@ -188,12 +192,11 @@ export async function GET(request: NextRequest): Promise<NextResponse<DocumentsR
 			{ status: 200 },
 		);
 	} catch (error) {
-		const errorMessage =
-			error instanceof Error ? error.message : "Unknown documents error";
+		// Avoid leaking infrastructure/network details to the client.
 		return NextResponse.json<DocumentsResponseError>(
 			{
 				success: false,
-				error: errorMessage,
+				error: "An error occurred while fetching documents. Please retry.",
 			},
 			{ status: 500 },
 		);

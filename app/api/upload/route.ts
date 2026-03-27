@@ -58,13 +58,23 @@ function isTransientQdrantError(error: unknown): boolean {
 
 	return (
 		message.includes("fetch failed") ||
+		message.includes("network error") ||
+		message.includes("socket") ||
+		message.includes("timeout") ||
 		message.includes("enotfound") ||
-		causeCode === "enotfound"
+		message.includes("econnreset") ||
+		message.includes("econnrefused") ||
+		message.includes("etimedout") ||
+		message.includes("eai_again") ||
+		message.includes("ehostunreachable") ||
+		causeCode === "enotfound" ||
+		causeCode === "econnreset"
 	);
 }
 
 async function withQdrantRetry<T>(operation: () => Promise<T>): Promise<T> {
-	const maxAttempts = 4;
+	// initial try + exactly 1 retry for transient network failures
+	const maxAttempts = 2;
 	let lastError: unknown;
 	for (let attempt = 1; attempt <= maxAttempts; attempt++) {
 		try {
@@ -74,9 +84,7 @@ async function withQdrantRetry<T>(operation: () => Promise<T>): Promise<T> {
 			if (attempt === maxAttempts || !isTransientQdrantError(error)) {
 				throw error;
 			}
-			await new Promise((resolve) =>
-				setTimeout(resolve, Math.min(350 * 2 ** (attempt - 1), 2500)),
-			);
+			await new Promise((resolve) => setTimeout(resolve, 500));
 		}
 	}
 	throw lastError;
@@ -129,12 +137,14 @@ async function ensureCollection(
 
 		console.log(`Creating collection "${COLLECTION_NAME}"...`);
 		try {
-			await client.createCollection(COLLECTION_NAME, {
+			await withQdrantRetry(() =>
+				client.createCollection(COLLECTION_NAME, {
 				vectors: {
 					size: vectorSize,
 					distance: "Cosine",
 				},
-			});
+				}),
+			);
 			console.log(`✓ Collection "${COLLECTION_NAME}" created`);
 		} catch (error) {
 			const errorMessage =
@@ -364,13 +374,14 @@ export async function POST(
 			{ status: 200 },
 		);
 	} catch (error) {
+		// Avoid leaking infrastructure/network details to the client.
 		const errorMessage =
 			error instanceof Error ? error.message : "Unknown error";
 		console.error("Unexpected error in /api/upload:", errorMessage);
 		return NextResponse.json<UploadResponseError>(
 			{
 				success: false,
-				error: `An unexpected error occurred: ${errorMessage}`,
+				error: "An error occurred while uploading. Please retry.",
 			},
 			{ status: 500 },
 		);
