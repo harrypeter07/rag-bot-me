@@ -64,6 +64,17 @@ function isTransientQdrantError(error: unknown): boolean {
 	);
 }
 
+/** Returns true when Qdrant says the collection doesn't exist yet (404 / Not Found). */
+function isCollectionNotFoundError(error: unknown): boolean {
+	const message = getErrorMessage(error).toLowerCase();
+	return (
+		message.includes("not found") ||
+		message.includes("404") ||
+		message.includes("doesn't exist") ||
+		message.includes("collection not found")
+	);
+}
+
 async function searchQdrantWithRetry(
 	collection: string,
 	vector: number[],
@@ -81,6 +92,10 @@ async function searchQdrantWithRetry(
 			});
 			return Array.isArray(response) ? (response as QdrantSearchResult[]) : [];
 		} catch (error) {
+			// Collection doesn't exist yet — no documents uploaded. Return empty gracefully.
+			if (isCollectionNotFoundError(error)) {
+				return [];
+			}
 			if (attempt === maxAttempts || !isTransientQdrantError(error)) {
 				throw error;
 			}
@@ -473,9 +488,22 @@ Respond as a friendly assistant.
 			return NextResponse.json<AskResponseError>(
 				{
 					success: false,
-					error: "An error occurred while searching policy documents. Please retry.",
+					error: "An error occurred while searching documents. Please retry.",
 				},
 				{ status: 500 },
+			);
+		}
+
+		// No documents uploaded yet — collection is empty or doesn't exist.
+		if (!contextChunks.length && !lastSearchError && !isSmallTalk) {
+			return NextResponse.json<AskResponseSuccess>(
+				{
+					success: true,
+					answer:
+						"No documents have been uploaded yet. Please ask an admin to upload company documents before asking questions.",
+					sources: [],
+				},
+				{ status: 200 },
 			);
 		}
 
