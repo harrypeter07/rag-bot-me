@@ -32,7 +32,8 @@ function getRoleFromRequest(request: NextRequest): "admin" | "user" | null {
 	if (!raw) return null;
 
 	try {
-		const parsed = JSON.parse(raw) as Partial<{ role: "admin" | "user" }>;
+		const decoded = raw.includes("%") ? decodeURIComponent(raw) : raw;
+		const parsed = JSON.parse(decoded) as Partial<{ role: "admin" | "user" }>;
 		if (parsed.role === "admin" || parsed.role === "user") return parsed.role;
 		return null;
 	} catch {

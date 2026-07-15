@@ -21,7 +21,8 @@ export async function GET(request: NextRequest): Promise<NextResponse<SessionBod
 	let user: User = getDefaultAdminUser();
 	if (raw) {
 		try {
-			const parsed = JSON.parse(raw) as Partial<User>;
+			const decoded = raw.includes("%") ? decodeURIComponent(raw) : raw;
+			const parsed = JSON.parse(decoded) as Partial<User>;
 			if (
 				typeof parsed.email === "string" &&
 				typeof parsed.name === "string" &&

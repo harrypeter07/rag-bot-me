@@ -30,7 +30,9 @@ function getRoleFromRequest(request: NextRequest): "admin" | "user" | null {
 	const raw = request.cookies.get(USER_PROFILE_COOKIE)?.value;
 	if (!raw) return null;
 	try {
-		const parsed = JSON.parse(raw) as Partial<{ role: "admin" | "user" }>;
+		// Next.js may return the cookie value URI-encoded
+		const decoded = raw.includes("%") ? decodeURIComponent(raw) : raw;
+		const parsed = JSON.parse(decoded) as Partial<{ role: "admin" | "user" }>;
 		if (parsed.role === "admin" || parsed.role === "user") return parsed.role;
 		return null;
 	} catch {
