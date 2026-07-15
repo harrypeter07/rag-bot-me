@@ -45,6 +45,7 @@ export default function ChatInput({
 								if (e.key === "Enter" && !e.shiftKey) {
 									e.preventDefault();
 									onSubmit();
+									requestAnimationFrame(() => ref.current?.focus());
 								}
 							}}
 							disabled={disabled}
@@ -58,7 +59,10 @@ export default function ChatInput({
 							)}
 							<button
 								type="button"
-								onClick={onSubmit}
+								onClick={() => {
+									onSubmit();
+									requestAnimationFrame(() => ref.current?.focus());
+								}}
 								disabled={!canSend}
 								title="Send message"
 								className={`h-11 px-4 rounded-lg text-sm font-semibold shadow-sm border shrink-0 transition-all duration-150 ${
